@@ -1,5 +1,5 @@
 // Forja Fitness — funciona sem internet e busca sempre a versão mais nova
-const CACHE = 'forja-v8';
+const CACHE = 'forja-v9';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

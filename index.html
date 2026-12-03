@@ -161,6 +161,10 @@ textarea.in{min-height:84px;resize:vertical}
 .acts{list-style:none;margin:12px 0 0;padding:0}
 .act{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd)}
 .act:first-child{border-top:0}
+.ci-m{display:grid;place-items:center;margin:6px 0 4px}
+.moods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.mood{min-height:56px;border-radius:14px;border:1px solid var(--bd);background:var(--s1);font-weight:700;font-size:16px;transition:transform .12s,background .15s}
+.mood:active{transform:scale(.96);background:var(--or);color:var(--ink)}
 .icgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .icopt{display:grid;justify-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:2px solid var(--bd);background:var(--s2);font-size:13px;font-weight:600}
 .icopt img{width:64px;height:64px;border-radius:16px;display:block}
@@ -259,7 +263,7 @@ textarea.in{min-height:84px;resize:vertical}
 /* ================= CONFIG ================= */
 // Versão GitHub: endereço do servidor do app (Strava + foto). Veja worker/README.md. Vazio = sem Strava e sem foto automática fora do Claude.
 const CONFIG={apiBase:'https://forja.moraisstudio92.workers.dev'};
-const VERSAO='03/12/2026 17:40';
+const VERSAO='03/12/2026 17:50';
 const LS='forja-v2',LS_OLD='treino-do-dia-v1';
 
 /* ================= UTIL ================= */
@@ -301,9 +305,9 @@ function typeFor(p,date){const ds=daysOn(p),i=ds.indexOf(date.getDay());if(i<0)r
 function toolOf(p){const e=p.equip||[],gym=p.local!=='casa';
  if(gym&&(e.includes('aparelhos')||p.local==='academia'))return'gym';if(e.includes('barra'))return'barra';if(e.includes('halteres'))return'halter';if(e.includes('kettlebell'))return'kb';return'corpo'}
 function workout(p,date){
- const e=p.equip||[],has=x=>e.includes(x),g=p.goals||[],{t,n}=typeFor(p,date);
+ const e=p.equip||[],has=x=>e.includes(x),g=p.goals||[],DD=S.log.days[key(date)]||{},leve=!!DD.leve;let {t,n}=typeFor(p,date);if(DD.troca&&t!=='descanso')t='leve';
  const wk=weekOf(p,date),w=Math.min(wk,4),m=p.minutos||30;
- let sets=({iniciante:2,intermediario:3,avancado:4}[p.level]||3)+(w>=3?1:0);if(m<=20)sets=Math.max(2,sets-1);
+ let sets=({iniciante:2,intermediario:3,avancado:4}[p.level]||3)+(w>=3?1:0);if(m<=20)sets=Math.max(2,sets-1);if(leve)sets=Math.max(1,sets-1);
  const rest=g.includes('massa')?90:({iniciante:90,intermediario:75,avancado:60}[p.level]||75);
  const WU={n:'Aquecimento',sets:1,reps:'5 min',d:'Polichinelo, rotação de quadril e ombros, agachamento sem peso',rest:0};
  const IM=has('imersao')?{n:'Imersão em água fria',sets:1,reps:'5 a 10 min',d:'Água até o peito, entrando devagar. Nunca prenda a respiração na água.',rest:0}:null;
@@ -315,11 +319,11 @@ function workout(p,date){
   if(tool==='corpo'&&has('elasticos'))lst=lst.map(x=>x[0]==='Superman'?['Remada com elástico',12]:x);
   lst=lst.slice(0,{15:3,20:4}[m]||5);
   const items=lst.map(([name,r,u])=>({n:name,sets,reps:u==='s'?`${r+10*(w-1)} s`:`${r+(w>=2?2:0)}${u?' '+u:''}`,d:w>=4?'Desça em 3 s e pause 2 s na parte mais difícil':'',rest}));
-  const FIN=m>=30&&g.some(x=>['emagrecimento','condicionamento','definicao'].includes(x))?{n:'Finalizador',sets:4,reps:`30s ${has('saco')?'de saco forte':'de burpee'} + 30 s ${has('kettlebell')?'de swing':'de polichinelo'}`,d:'1 min de descanso entre os rounds',rest:60}:null;
+  const FIN=!leve&&m>=30&&g.some(x=>['emagrecimento','condicionamento','definicao'].includes(x))?{n:'Finalizador',sets:4,reps:`30s ${has('saco')?'de saco forte':'de burpee'} + 30 s ${has('kettlebell')?'de swing':'de polichinelo'}`,d:'1 min de descanso entre os rounds',rest:60}:null;
   const PULL=has('barrafixa')&&m>=45?{n:'Barra fixa',sets,reps:'máx. com boa técnica',d:'Ou negativas de 5 s',rest}:null;
   o={title:t==='A'?'Força A':'Força B',focus:t==='A'?'Corpo inteiro · pernas e empurrar':'Corpo inteiro · posterior e puxar',items:[WU,...items,PULL,FIN]};
  }else if(t==='hiit'){
-  const rd=(w===1?6:8)+(g.includes('condicionamento')?2:0)-(m<=20?2:0);
+  const rd=Math.max(4,(w===1?6:8)+(g.includes('condicionamento')?2:0)-(m<=20?2:0)-(leve?2:0));
   o={title:has('saco')?'HIIT no saco':'HIIT corporal',focus:'Condicionamento',items:[WU,has('saco')?{n:'Rounds no saco',sets:rd,reps:'30s no máximo + 30 s leve',d:'Use bandagem ou luva',rest:0}:{n:'Rounds corporais',sets:rd,reps:'30s forte + 30 s leve',d:'Alterne burpee, polichinelo e escalador',rest:0},{n:'Prancha',sets:3,reps:'30–40 s',rest:30},{n:'Dead bug',sets:3,reps:'10 cada lado',rest:30},IM]};
  }else if(t==='cardio'){
   if(has('rua'))o={title:'Corrida',focus:'Cardio leve · ritmo de conversa',items:[{n:'Caminhada para aquecer',sets:1,reps:'5 min',rest:0},{n:'Corrida intervalada',sets:1,reps:RUN[w-1],d:'Se a canela ou o joelho doerem, repita a semana anterior',rest:0},{n:'Caminhada para soltar',sets:1,reps:'5 min',rest:0},n>=1&&has('piscina')?{n:'Plano B: natação',sets:1,reps:SWIM[w-1],d:'Pernas cansadas? Troque a corrida por esta opção',rest:0,alt:1}:null,IM]};
@@ -332,7 +336,7 @@ function workout(p,date){
    :{title:'Caminhada longa',focus:'Resistência',items:[{n:'Caminhada leve',sets:1,reps:`${Math.max(30,m)} min`,rest:0},{n:'Alongamento',sets:1,reps:'5 min',rest:0}]};
  }else if(t==='leve')o={title:'Mobilidade',focus:'Recuperação ativa',items:[{n:'Mobilidade de quadril e ombros',sets:1,reps:'10 min',rest:0},{n:'Alongamento',sets:1,reps:'10 min',rest:0}]};
  else o={title:'Descanso',focus:'Recuperação planejada',items:[]};
- o.items=o.items.filter(Boolean);o.type=t;o.week=wk;o.min=t==='descanso'?0:m;
+ o.items=o.items.filter(Boolean);o.type=t;o.week=wk;o.leve=leve&&t!=='descanso';o.troca=!!DD.troca;o.min=t==='descanso'?0:m;
  o.carb=p.carb&&t!=='descanso'?(['A','B','hiit','longo'].includes(t)?'carbo':'low'):p.carb?'low':null;
  return o;
 }
@@ -469,6 +473,20 @@ const reacting=k=>ui.react&&ui.react.k===k&&Date.now()-ui.react.t<900;
 const react=k=>{ui.react={k,t:Date.now()}};
 const buddy=(k,msg,size=88)=>`<div class="buddy">${masc(k,size,reacting(k))}<div class="bubble"><span class="who">${({agua:'Gotinha',comida:'Pãozinho',treino:'Kettle',inicio:'Brasa',perfil:'Cronô'})[k]}</span>${msg}</div></div>`;
 
+/* ----- check-in diário: humor, frase e dica ----- */
+const FRASES=['Não precisa ser perfeito. Precisa ser feito.','Um treino de cada vez, um dia de cada vez.','Você não precisa de motivação todo dia, precisa de constância.','O cansaço passa. O orgulho de ter feito fica.','Comece pequeno. Continue sempre.','Cada série conta. Cada gole de água também.','Seu corpo agradece o que você faz por ele hoje.','Devagar também é ritmo.','A versão de ontem já ficou para trás.','Disciplina é lembrar o que você quer.','Treino imperfeito ainda é melhor que nenhum treino.','Hoje é um bom dia para ser 1% melhor.','Quem descansa direito volta mais forte.','Você já chegou até aqui. Mais um passo.','Força não está só no músculo. Está também em aparecer.','Pequenos hábitos, grandes mudanças.','Suor de hoje, energia de amanhã.','Ninguém começa pronto. Todo mundo começa.','Foque no que dá para fazer hoje.','Constância vence intensidade.','O melhor treino é aquele que você consegue repetir.','Respire fundo. Você dá conta.','Seu ritmo, suas regras, sua evolução.','A brasa não apaga quando você cuida dela.','Mexer o corpo também acalma a mente.','Faça hoje o que você de amanhã vai agradecer.','Progresso é progresso, mesmo devagar.','Hoje conta. Vamos juntos?','Você é mais forte do que o cansaço de agora.','Comemore cada pequena vitória.'];
+const fraseDoDia=()=>FRASES[Math.floor(parse(today())/864e5)%FRASES.length];
+const HUMOR={
+ tudo:{l:'Com tudo',m:'Energia lá em cima! Aproveite para caprichar na técnica.',d:'Beba água antes de começar e siga o plano. Energia sobrando não precisa virar exagero.'},
+ bem:{l:'Bem',m:'Dia bom para fazer o básico bem-feito.',d:'Comece pelo aquecimento e siga o plano. Constância vence intensidade.'},
+ cansado:{l:'Cansaço',m:'Cansaço acontece. Treino leve também conta.',d:'Seu treino de hoje vem na versão leve: uma série a menos e sem finalizador. Beba água e faça um lanche leve antes.',leve:1},
+ dormi:{l:'Dormi mal',m:'Uma noite ruim não define o seu dia.',d:'Treino na versão leve hoje, sem forçar a intensidade. À noite, tente dormir mais cedo; um cochilo de 20 minutos também ajuda.',leve:1},
+ dor:{l:'Com dor',m:'Respeitar o corpo também é evolução.',d:'Se for só aquela dor muscular de treino, troque por mobilidade e caminhada leve. Dor forte, nas articulações ou que não passa: não treine e procure um profissional.',dor:1},
+ desanimo:{l:'Sem ânimo',m:'Desânimo é normal. Comece só pelos primeiros 5 minutos.',d:'Combine consigo: faça apenas o aquecimento. Se depois disso quiser parar, tudo bem. Se o desânimo durar muitos dias, conversar com alguém de confiança ou com um profissional ajuda.'}
+};
+const ICON_MASC={logo:'inicio',brasa:'inicio',kettle:'treino',pao:'comida',gota:'agua',crono:'perfil'};
+const meuMasc=p=>ICON_MASC[(p&&p.icone)||'logo']||'inicio';
+
 /* ----- efeitos: contagem animada, confete, vibração ----- */
 const fmtN=(v,f)=>f==='L'?L(v):nf.format(Math.round(v));
 const cu=(v,f)=>`<span class="cu" data-to="${+v||0}" data-f="${f}">${fmtN(+v||0,f)}</span>`;
@@ -490,6 +508,7 @@ function render(){
  $('#tabbtns').innerHTML=TABS.map(([id,l,i])=>`<button class="tab" data-tab="${id}"${ui.tab===id?' aria-current="page"':''}>${ic(i)}${l}</button>`).join('');
  app.innerHTML=({inicio,treino,comida,perfil}[ui.tab])(S.profile);
  if(ui.prevTab!==ui.tab){ui.prevTab=ui.tab;app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');countUp();clearTimeout(ui.et);ui.et=setTimeout(()=>app.classList.remove('enter'),900)}
+ if(!ui.sheet&&!ui.ciVisto&&!(S.log.days[today()]||{}).humor){ui.ciVisto=true;ui.sheet='checkin'}
  renderLayer();renderRest();
 }
 function header(p,sub=true){return `<div class="row sp"><div><div class="brand">${ic('kb')}FORJA</div>${sub?'<div class="slogan">SUPERE SUA VERSÃO DE ONTEM.</div>':''}</div><button class="av" data-tab="perfil" aria-label="Abrir perfil">${esc((p.nome||'?').trim().charAt(0).toUpperCase())}</button></div>`}
@@ -507,7 +526,7 @@ function inicio(p){
  const sym={feito:['check','Concluído'],desc:['dash','Descanso'],plan:['ring','Planejado'],hoje:['dot','Hoje'],perd:['x','Sem registro']};
  const sk=streak(p);
  const bmsg=wo.type==='descanso'?'Hoje é descanso. Recuperar também é treino!':done?`Treino feito! ${sk} ${sk===1?'dia':'dias'} de sequência. Brasa acesa!`:sk?`${sk} ${sk===1?'dia':'dias'} de sequência. Vamos manter a brasa acesa?`:'Cada pequena escolha conta. Vamos começar?';
- return `${header(p)}<div class="date">${esc(dt)}</div><div class="greet"><div><h1>Vamos evoluir, ${esc(p.nome.split(' ')[0])}?</h1><p class="mu" style="margin-top:6px">${bmsg}</p></div>${masc('inicio',92,reacting('inicio'))}</div>${hero}
+ return `${header(p)}<div class="date">${esc(dt)}</div><div class="greet"><div><h1>Vamos evoluir, ${esc(p.nome.split(' ')[0])}?</h1><p class="mu" style="margin-top:6px">${bmsg}</p></div>${masc('inicio',92,reacting('inicio'))}</div>${hero}${(()=>{const hm=D.humor,H=HUMOR[hm];return H?`<button class="link" style="margin-top:12px" data-sheet="checkin"><span class="row">${masc(meuMasc(p),40)}<span><strong>Hoje: ${H.l}</strong><br><span class="sm mu">${H.leve?'Treino em versão leve · ':''}${D.troca?'Mobilidade no lugar do treino · ':''}Ver dica</span></span></span>${ic('chev')}</button>`:hm==='pulou'?`<button class="link" style="margin-top:12px" data-sheet="checkin"><span class="row">${masc(meuMasc(p),40)}<span><strong>Como você está hoje?</strong><br><span class="sm mu">Responda e receba uma dica</span></span></span>${ic('chev')}</button>`:''})()}
  <h2>Seu progresso diário</h2><div class="grid">
   <button class="card mc" data-go="comida"><span class="k">${ic('flame')}Calorias</span><span class="v">${cu(kc,'int')} kcal</span>${kg?`<div class="bar"><i style="width:${Math.min(100,kc/kg*100)}%"></i></div><span class="goal">Meta: ${nf.format(kg)} kcal</span>`:`<span class="goal">${isMinor(p)?'Registro sem meta':'Sem meta definida'}</span>`}${(()=>{const b=sum(dayActs(k),a=>+a.kcal||0);return b?`<span class="goal" style="color:var(--ac)">Gastas no treino: ${nf.format(b)} kcal</span>`:''})()}</button>
   <div class="card mc"><span class="mm">${masc('agua',38,reacting('agua'))}</span><button class="k" data-sheet="agua" style="border:0;background:none;padding:0;text-align:left">${ic('drop')}Hidratação ${ic('chev')}</button><span class="v" style="color:var(--wa)">${cu(ml,'L')}</span><div class="bar w"><i style="width:${Math.min(100,ml/wg*100)}%"></i></div><button class="mini" data-act="w" data-v="250">+250 ml</button></div>
@@ -525,6 +544,7 @@ function treino(p){
  let html=`${header(p,false)}<div class="date">${wl.toUpperCase()}</div><h1>${esc(wo.title)}</h1><p class="mu" style="margin-top:6px">${wo.type==='descanso'?'Recuperação planejada. Descanso não é falha.':`${wo.min} min · ${esc(wo.focus)}`}</p>`;
  const kmsg=wo.type==='descanso'?'Hoje eu também descanso. Amanhã voltamos com tudo!':D.ok?'Treino concluído. Que orgulho!':dn===0?'Comece pelo aquecimento. Toque em cada série quando terminar.':dn>=total?'Tudo feito! Toque em Concluir treino.':dn/total<.5?`Boa! ${dn} de ${total} séries.`:`Falta pouco: ${dn} de ${total}. Segure firme!`;
  html+=buddy('treino',kmsg);
+ if(wo.leve||wo.troca)html+=`<div class="note" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>${wo.troca?'Hoje: mobilidade no lugar do treino, porque você está com dor.':'Versão leve de hoje: uma série a menos e sem finalizador.'}</span><button class="btn sec" style="width:auto;min-height:40px;font-size:14px;white-space:nowrap" data-act="normal">Treino normal</button></div>`;
  if(p.limite)html+=`<div class="note wn">Você informou: “${esc(p.limite)}”. Pule ou adapte o que causar dor e procure um profissional se ela continuar. Nunca treine com dor aguda.</div>`;
  if(wo.type!=='descanso'){
   html+=`<div class="prog"><div class="bar g"><i style="width:${total?dn/total*100:0}%"></i></div><span class="sm mu" style="white-space:nowrap">${dn}/${total} séries</span></div>`;
@@ -664,6 +684,17 @@ function renderLayer(){
   <h3 style="margin-top:20px">Registros de hoje</h3>${D.wa.length?`<ul class="log">${D.wa.slice().reverse().map(x=>`<li><span>${x.t?new Date(x.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—'}</span><span>${nf.format(x.ml)} ml</span></li>`).join('')}</ul>`:'<p class="mu sm" style="margin-top:6px">Nenhum registro ainda.</p>'}
   <h3 style="margin-top:20px">Últimos 7 dias</h3><ul class="log">${[...Array(7)].map((_,i)=>{const dd=addDays(new Date(),-i),v=dayWater(S.log.days[key(dd)]||{});return `<li><span>${i===0?'Hoje':dd.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'})}</span><span>${L(v)}</span></li>`}).join('')}</ul></div></div>`;
   const g=el.querySelector('.lvl');requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.transform=`translateY(${g.dataset.y}px)`}));ui.lastY=y;
+ }else if(ui.sheet==='checkin'){const p=S.profile,D=Dget(today()),H=HUMOR[D.humor],mk=meuMasc(p),nome=esc((p.nome||'').split(' ')[0]);
+  el.innerHTML=`<div class="scrim" data-close="1"><div class="sheet ci" role="dialog" aria-modal="true" aria-label="Como você está hoje?"><div class="row sp"><span class="steplbl">CHECK-IN DE HOJE</span><button class="icb" data-close="1" aria-label="Fechar">${ic('x')}</button></div>
+  <div class="ci-m">${masc(mk,128,reacting(mk))}</div>
+  ${H?`<h2 style="margin:6px 0 6px;text-align:center">${H.m}</h2><div class="note" style="margin-top:10px"><strong style="color:var(--tx);display:block;margin-bottom:4px">Dica</strong>${H.d}</div>
+   <p class="mu sm" style="text-align:center;margin-top:12px">“${fraseDoDia()}”</p>
+   ${H.dor&&!D.troca?'<button class="btn" style="margin-top:14px" data-act="troca">Trocar por mobilidade hoje</button>':''}
+   <button class="btn${H.dor&&!D.troca?' ghost':''}" style="margin-top:${H.dor&&!D.troca?8:14}px" data-act="cigo">Ver meu treino de hoje</button>
+   <button class="btn ghost" style="margin-top:8px;border:0" data-act="cimuda">Mudar resposta</button>`
+  :`<h2 style="margin:6px 0 4px;text-align:center">Oi, ${nome}! Como você está hoje?</h2><p class="mu" style="text-align:center">“${fraseDoDia()}”</p>
+   <div class="moods">${Object.entries(HUMOR).map(([k,v])=>`<button class="mood" data-act="humor" data-id="${k}">${v.l}</button>`).join('')}</div>
+   <button class="btn ghost" style="margin-top:10px;border:0" data-act="ciskip">Agora não</button>`}</div></div>`;
  }else if(ui.sheet==='atv'){
   el.innerHTML=`<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Registrar treino do relógio"><div class="row sp"><h2 style="margin:0">Treino do relógio</h2><button class="icb" data-close="1" aria-label="Fechar">${ic('x')}</button></div>
   ${buddy('inicio','Copie os dados que o relógio mostrou no fim do treino.',72)}
@@ -742,6 +773,12 @@ document.addEventListener('click',e=>{
   if(mi==null){$('#atverr').textContent='Tempo inválido.';return}
   const D=Dget(k),it={id:rid(),t:Date.now(),tipo,km:km||0,kcal:Math.round(kc),min:mi?Math.round(mi):0};D.atv.push(it);react('inicio');buzz(20);saveLog();ui.sheet=null;render();toast(`${tipo}: ${nf.format(it.kcal)} kcal registradas.`,'Desfazer',()=>{D.atv=D.atv.filter(x=>x.id!==it.id);saveLog();render()})}
  else if(a==='delatv'){const D=Dget(k),it=D.atv.find(x=>x.id===b.dataset.id);if(!it)return;D.atv=D.atv.filter(x=>x.id!==it.id);saveLog();render();toast('Registro excluído.','Desfazer',()=>{D.atv.push(it);saveLog();render()})}
+ else if(a==='humor'){const D=Dget(k),H=HUMOR[b.dataset.id];if(!H)return;D.humor=b.dataset.id;D.leve=!!H.leve;if(!H.dor)delete D.troca;react(meuMasc(p));buzz(15);saveLog();render()}
+ else if(a==='cimuda'){const D=Dget(k);delete D.humor;D.leve=false;delete D.troca;saveLog();render()}
+ else if(a==='ciskip'){Dget(k).humor='pulou';saveLog();ui.sheet=null;render()}
+ else if(a==='troca'){Dget(k).troca=true;saveLog();ui.sheet=null;ui.tab='treino';render();scrollTo(0,0);toast('Treino de hoje trocado por mobilidade.')}
+ else if(a==='cigo'){ui.sheet=null;ui.tab='treino';render();scrollTo(0,0)}
+ else if(a==='normal'){const D=Dget(k);D.leve=false;delete D.troca;saveLog();render();toast('Treino normal de volta.')}
  else if(a==='icone'){S.profile.icone=b.dataset.id;applyIcon(S.profile.icone);saveProfile();render();toast('Ícone escolhido. Agora refaça o atalho na tela inicial.')}
  else if(a==='sync')sync(true);
  else if(a==='check'){checkConn().then(()=>{if(!ST.conn)toast('Ainda não encontramos a autorização. Toque em Conectar Strava e autorize.')})}
@@ -775,7 +812,7 @@ document.addEventListener('change',e=>{if(e.target.id==='foto'&&e.target.files&&
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f&&ui.editor){const it=ui.editor.items[+t.dataset.i];if(!it)return;if(t.dataset.f==='kcal')t.value=t.value.replace(/[^\d]/g,'').slice(0,4);it[t.dataset.f]=t.value;const el=$('#etot');if(el)el.textContent=nf.format(sum(ui.editor.items,x=>+x.kcal||0))+' kcal'}
  if(t.id==='cel'){const d=t.value.replace(/\D/g,'').slice(0,11);t.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d}});
-function finishOb(){const d=ui.draft;S.profile={...d,start:key(monday(new Date())),criado:today(),v:2};saveProfile();ui.tab='inicio';ui.step=1;render();scrollTo(0,0);toast('Painel pronto. Vamos lá!')}
+function finishOb(){const d=ui.draft;S.profile={...d,start:key(monday(new Date())),criado:today(),v:2};saveProfile();ui.tab='inicio';ui.step=1;render();scrollTo(0,0)}
 document.addEventListener('submit',e=>{e.preventDefault();const f=readForm();
  if(e.target.id==='ob'){const er=check(f,ui.step);if(er){$('#err').textContent=er[1];return}ui.draft={...ui.draft,...clean(f)};if(ui.step<4){ui.step++;render();scrollTo(0,0);return}finishOb()}
  else{const er=check(f);if(er){$('#err').textContent=er[1];return}S.profile={...S.profile,...clean(f)};react('perfil');saveProfile();render();scrollTo(0,0);toast('Perfil salvo.')}});
