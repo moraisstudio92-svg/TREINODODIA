@@ -157,6 +157,10 @@ textarea.in{min-height:84px;resize:vertical}
 .meal ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
 .meal li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--bd)}
 .meal li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mu)}
+.acts{list-style:none;margin:12px 0 0;padding:0}
+.act{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd)}
+.act:first-child{border-top:0}
+.btn .spin{width:16px;height:16px;border-width:2px}
 .spin{width:20px;height:20px;border-radius:50%;border:3px solid rgba(16,17,19,.25);border-top-color:var(--ink);animation:sp .8s linear infinite}
 .spin.l{border-color:var(--bd);border-top-color:var(--ac)}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -199,8 +203,8 @@ textarea.in{min-height:84px;resize:vertical}
 <script>
 {
 /* ================= CONFIG ================= */
-// Versão GitHub: endereço do servidor que analisa as fotos (veja worker/README.md). Vazio = sem análise automática fora do Claude.
-const CONFIG={fotoEndpoint:''};
+// Versão GitHub: endereço do servidor do app (Strava + foto). Veja worker/README.md. Vazio = sem Strava e sem foto automática fora do Claude.
+const CONFIG={apiBase:''};
 const LS='forja-v2',LS_OLD='treino-do-dia-v1';
 
 /* ================= UTIL ================= */
@@ -291,7 +295,7 @@ const MEALS=['Café da manhã','Almoço','Lanche','Jantar','Outra'];
 
 /* ================= DADOS ================= */
 let S={profile:null,log:{days:{}}},db=null,uid=null,AI={sample:null};
-const ui={tab:'inicio',step:1,draft:null,sheet:null,editor:null,rest:null,loading:false,lastY:null,ctl:null};
+const ui={tab:'inicio',step:1,draft:null,sheet:null,editor:null,rest:null,loading:false,lastY:null,ctl:null,syncing:false};
 function norm(){for(const k in S.log.days){const D=S.log.days[k];D.wa=(D.wa||[]).map(x=>typeof x==='number'?{id:rid(),ml:x}:x);D.food=D.food||[];D.sets=D.sets||{}}}
 function lsLoad(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
@@ -305,6 +309,43 @@ async function put(name,data){lsSave();if(!db||!uid)return;
 let lt;function saveLog(){lsSave();clearTimeout(lt);lt=setTimeout(()=>{const cut=key(addDays(new Date(),-120));for(const k in S.log.days)if(k<cut)delete S.log.days[k];put('log',JSON.parse(JSON.stringify(S.log)))},600)}
 function saveProfile(){put('profile',JSON.parse(JSON.stringify(S.profile)))}
 const Dget=k=>S.log.days[k]||(S.log.days[k]={wa:[],food:[],sets:{},ok:false});
+
+/* ================= STRAVA (relógio) ================= */
+const SRV={strava:false,foto:false};
+let ST=lsLoad('forja-strava')||{s:'',conn:false,nome:'',acts:[],last:0};
+const stSave=()=>{try{localStorage.setItem('forja-strava',JSON.stringify(ST))}catch(e){}};
+const hexId=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const stravaOK=()=>!!(CONFIG.apiBase&&SRV.strava&&!window.claude);
+async function api(path,body){const r=await fetch(CONFIG.apiBase+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});let j=null;try{j=await r.json()}catch(e){}return{status:r.status,ok:r.ok,j:j||{}}}
+function connectUrl(){if(!ST.s){ST.s=hexId();stSave()}return CONFIG.apiBase+'/strava/login?s='+ST.s}
+async function checkConn(){if(!stravaOK()||!ST.s)return;try{const r=await api('/strava/estado',{s:ST.s});if(!r.ok)return;const was=ST.conn;ST.conn=!!r.j.conectado;if(r.j.atleta)ST.nome=r.j.atleta;stSave();if(ST.conn&&!was){toast('Strava conectado!');sync(true)}else render()}catch(e){}}
+async function sync(manual){if(!stravaOK()||!ST.conn||ui.syncing)return;ui.syncing=true;render();
+ try{const r=await api('/strava/atividades',{s:ST.s});
+  if(r.ok){ST.acts=(Array.isArray(r.j.atividades)?r.j.atividades:[]).slice(0,80);ST.last=Date.now();if(r.j.atleta)ST.nome=r.j.atleta;stSave();if(manual){const n=actsOn(today()).length;toast(n?`Sincronizado: ${n} ${n===1?'atividade':'atividades'} hoje.`:'Sincronizado. Nenhuma atividade hoje ainda.')}}
+  else if(r.status===401){ST.conn=false;stSave();toast('A conexão com o Strava expirou. Conecte de novo.')}
+  else if(r.status===429)toast('O Strava pediu uma pausa. Tente em alguns minutos.');
+  else toast('Não deu para sincronizar agora.')}
+ catch(e){toast('Sem internet para sincronizar.')}
+ ui.syncing=false;render()}
+async function disconnect(){try{await api('/strava/sair',{s:ST.s})}catch(e){}ST={s:'',conn:false,nome:'',acts:[],last:0};stSave();render();toast('Strava desconectado.')}
+const actsOn=k=>(ST.acts||[]).filter(a=>String(a.inicio||'').slice(0,10)===k);
+const TIPOS={Run:'Corrida',TrailRun:'Corrida em trilha',VirtualRun:'Corrida na esteira',Ride:'Pedal',VirtualRide:'Pedal indoor',MountainBikeRide:'Mountain bike',GravelRide:'Pedal gravel',EBikeRide:'E-bike',Swim:'Natação',Walk:'Caminhada',Hike:'Trilha',WeightTraining:'Musculação',Workout:'Treino',Yoga:'Yoga',Pilates:'Pilates',Crossfit:'Crossfit',HighIntensityIntervalTraining:'HIIT',Elliptical:'Elíptico',StairStepper:'Escada',Rowing:'Remo',VirtualRow:'Remo indoor',Soccer:'Futebol',Tennis:'Tênis',Badminton:'Badminton',Squash:'Squash',Surfing:'Surfe',Skateboard:'Skate',InlineSkate:'Patins',Kayaking:'Caiaque',StandUpPaddling:'Stand up paddle'};
+const fdur=s=>{s=+s||0;const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h}h${String(m).padStart(2,'0')}`:`${m} min`};
+const fkm=d=>d>0?(d/1000).toLocaleString('pt-BR',{maximumFractionDigits:d<10000?2:1})+' km':'';
+const actRow=a=>`<li class="act"><div><strong>${esc(a.nome||TIPOS[a.tipo]||'Atividade')}</strong><div class="sm mu">${esc(TIPOS[a.tipo]||a.tipo)} · ${fdur(a.tempo)}${a.distancia>0?' · '+fkm(a.distancia):''}${a.fcMedia?` · FC ${Math.round(a.fcMedia)} bpm`:''}</div></div><strong style="white-space:nowrap">${a.kcal!=null?nf.format(a.kcal)+' kcal':'—'}</strong></li>`;
+const syncInfo=()=>ST.last?`Atualizado ${new Date(ST.last).toDateString()===new Date().toDateString()?'às '+new Date(ST.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'em '+new Date(ST.last).toLocaleDateString('pt-BR')}`:'Ainda não sincronizado';
+const connBtn=()=>`<a class="btn" style="margin-top:12px" href="${esc(connectUrl())}" target="_blank" rel="noopener">Conectar Strava</a>`;
+const syncBtn=()=>`<button class="btn sec" style="width:auto;min-height:40px;font-size:14px" data-act="sync"${ui.syncing?' disabled':''}>${ui.syncing?'<span class="spin l"></span> Sincronizando':'Sincronizar'}</button>`;
+function stravaHome(p,k,D){
+ if(!stravaOK())return'';
+ if(!ST.conn)return `<h2>Relógio</h2><div class="card"><strong>Conecte o Strava</strong><p class="sm mu" style="margin-top:4px">Treinos do Garmin, Amazfit/Zepp e outros relógios chegam pelo Strava com tempo, frequência cardíaca e calorias gastas.</p>${connBtn()}</div>`;
+ const acts=actsOn(k),bk=sum(acts,a=>+a.kcal||0),wo=workout(p,new Date());
+ return `<div class="row sp" style="margin:28px 0 12px"><h2 style="margin:0">Relógio · Strava</h2>${syncBtn()}</div>
+ <div class="card"><div class="grid" style="gap:12px"><div><span class="sm mu">Gastas hoje</span><div class="cond" style="font-size:30px;color:var(--ac)">${nf.format(bk)} kcal</div></div><div><span class="sm mu">Consumidas hoje</span><div class="cond" style="font-size:30px">${nf.format(dayKcal(D))} kcal</div></div></div>
+ ${acts.length?`<ul class="acts">${acts.map(actRow).join('')}</ul>`:'<p class="sm mu" style="margin-top:12px">Nenhuma atividade de hoje no Strava ainda.</p>'}
+ ${acts.length&&!D.ok&&wo.type!=='descanso'?'<button class="btn" style="margin-top:12px" data-act="ok">Contar como o treino de hoje</button>':''}
+ <p class="sm mu" style="margin-top:10px">${syncInfo()}${ST.nome?' · '+esc(ST.nome):''}</p></div>`;
+}
 
 /* ================= RENDER ================= */
 const TABS=[['inicio','Início','home'],['treino','Treino','dumb'],['comida','Comida','cam'],['perfil','Perfil','user']];
@@ -336,7 +377,7 @@ function inicio(p){
   <div class="card mc"><button class="k" data-sheet="agua" style="border:0;background:none;padding:0;text-align:left">${ic('drop')}Hidratação ${ic('chev')}</button><span class="v" style="color:var(--wa)">${L(ml)}</span><div class="bar w"><i style="width:${Math.min(100,ml/wg*100)}%"></i></div><button class="mini" data-act="w" data-v="250">+250 ml</button></div>
   <button class="card mc" data-go="treino"><span class="k">${ic('dumb')}Treinos</span><span class="v">${doneW}/${planned}</span><div class="bar g"><i style="width:${planned?Math.min(100,doneW/planned*100):0}%"></i></div><span class="goal">nesta semana</span></button>
   <div class="card mc"><span class="k">${ic('flame')}Sequência</span><span class="v" style="color:var(--ac)">${streak(p)} ${streak(p)===1?'dia':'dias'}</span><span class="goal">treinos seguidos, sem contar descansos</span></div>
- </div>
+ </div>${stravaHome(p,k,D)}
  <h2>Sua alimentação</h2><button class="link" data-go="comida"><span class="row">${ic('cam')}<span><strong>Fotografar refeição</strong><br><span class="sm mu">${(D.food||[]).length?`${D.food.length} ${D.food.length===1?'refeição registrada':'refeições registradas'} hoje`:'Calorias estimadas a partir da foto'}</span></span></span>${ic('chev')}</button>
  <h2>Consistência semanal</h2><div class="week">${st.map(([x,s])=>`<div><div class="d${key(x)===k?' t':''}">${DOWS.find(z=>z[0]===x.getDay())[1]}</div><div class="st ${s}" role="img" aria-label="${DOWS.find(z=>z[0]===x.getDay())[2]}: ${sym[s][1]}">${ic(sym[s][0])}</div></div>`).join('')}</div>
  <div class="legend">${Object.values(sym).map(([i,l])=>`<span class="row" style="gap:4px">${ic(i)}${l}</span>`).join('')}</div>`;
@@ -353,10 +394,11 @@ function treino(p){
    <div class="sets">${[...Array(x.sets)].map((_,j)=>`<button class="set" data-act="set" data-i="${i}" data-j="${j}" aria-pressed="${j<c}" aria-label="${esc(x.n)}: ${x.sets>1?`série ${j+1}`:'feito'}">${j<c?ic('check'):x.sets>1?j+1:ic('check')}</button>`).join('')}</div></div>`}).join('');
   html+=D.ok?`<button class="btn okb" style="margin-top:16px" disabled>${ic('check')} Treino concluído</button><button class="btn ghost" style="margin-top:8px" data-act="unok">Desfazer conclusão</button>`:`<button class="btn" style="margin-top:16px" data-act="ok">Concluir treino</button>`;
  }else html+=`<div class="empty" style="margin-top:16px">${ic('moon')}<p style="margin-top:6px">Hoje não tem treino. Que tal uma caminhada leve ou alongamento?</p></div>`;
+ if(stravaOK()&&ST.conn){const ac=actsOn(k);html+=`<div class="row sp" style="margin:28px 0 12px"><h2 style="margin:0">Do relógio hoje</h2>${syncBtn()}</div>${ac.length?`<div class="card" style="padding:4px 16px"><ul class="acts" style="margin:0">${ac.map(actRow).join('')}</ul></div>`:'<div class="empty">Nenhuma atividade de hoje no Strava. Depois de treinar com o relógio, toque em Sincronizar.</div>'}`}
  const mon=monday(d);
  html+=`<h2>Sua semana</h2>`+[...Array(7)].map((_,i)=>{const dd=addDays(mon,i),kk=key(dd),w2=workout(p,dd),s=dayStatus(p,dd),t=kk===k;
   const lab={feito:'Feito',desc:'Descanso',plan:dd.getDate()+'/'+(dd.getMonth()+1),hoje:'Hoje',perd:'Sem registro'}[s];
-  return `<details class="wk${t?' today':''}"><summary><span class="dd">${DOWS.find(z=>z[0]===dd.getDay())[2].slice(0,3)}</span><span><strong>${esc(w2.title)}</strong><br><span class="sm mu">${w2.min?w2.min+' min':'Recuperação'}${w2.carb?` · ${w2.carb==='carbo'?'com carbo':'low carb'}`:''}</span></span><span class="tag${s==='feito'?' ok':''}">${lab}</span></summary>
+  return `<details class="wk${t?' today':''}"><summary><span class="dd">${DOWS.find(z=>z[0]===dd.getDay())[2].slice(0,3)}</span><span><strong>${esc(w2.title)}</strong><br><span class="sm mu">${w2.min?w2.min+' min':'Recuperação'}${w2.carb?` · ${w2.carb==='carbo'?'com carbo':'low carb'}`:''}${(()=>{const a=stravaOK()&&ST.conn?actsOn(kk):[];const kc=sum(a,x=>+x.kcal||0);return a.length?` · relógio: ${kc?nf.format(kc)+' kcal':a.length+(a.length===1?' atividade':' atividades')}`:''})()}</span></span><span class="tag${s==='feito'?' ok':''}">${lab}</span></summary>
   ${w2.items.length?`<ul>${w2.items.map(x=>`<li><strong style="color:var(--tx)">${esc(x.n)}</strong>: ${x.sets>1?x.sets+'× ':''}${esc(x.reps)}</li>`).join('')}</ul>`:''}</details>`}).join('');
  return html;
 }
@@ -367,7 +409,7 @@ function comida(p){
  if(E)h+=editor(E);
  else h+=`<label class="photo">${ic('cam')} Fotografar refeição<input type="file" accept="image/*" capture="environment" id="foto" aria-label="Fotografar refeição"></label>
   <button class="btn ghost" style="margin-top:8px" data-act="manual">${ic('plus')} Adicionar sem foto</button>
-  ${aiReady()?'':`<div class="note">A estimativa automática pela foto funciona quando o app é aberto pelo Claude. Aqui você ainda pode tirar a foto e digitar os itens e as calorias.</div>`}`;
+  ${aiReady()?'':`<div class="note">A estimativa automática pela foto ainda não está ligada nesta versão. Você pode tirar a foto e digitar os itens e as calorias.</div>`}`;
  h+=`<h2>Refeições de hoje</h2>`;
  h+=(D.food||[]).length?D.food.slice().sort((a,b)=>a.t-b.t).map(m=>`<div class="meal"><div class="row sp"><div><strong>${esc(m.meal)}</strong> <span class="sm mu">${new Date(m.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></div><div class="row" style="gap:6px"><strong style="white-space:nowrap">${nf.format(sum(m.items,x=>+x.kcal||0))} kcal</strong><button class="icb" data-act="edit" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.meal)}">${ic('chev')}</button><button class="icb" data-act="del" data-id="${esc(m.id)}" aria-label="Excluir ${esc(m.meal)}">${ic('trash')}</button></div></div>
   <ul>${m.items.map(x=>`<li><span>${esc(x.n)}${x.porcao?` <span class="mu sm">· ${esc(x.porcao)}</span>`:''}</span><span>${nf.format(+x.kcal||0)} kcal</span></li>`).join('')}</ul></div>`).join('')
@@ -444,11 +486,19 @@ function onboard(){
 function perfil(p){
  return `${header(p,false)}<div class="date">PERFIL</div><h1>${esc(p.nome)}</h1><p class="mu" style="margin-top:6px">${esc((p.goals||[]).map(g=>GOALS.find(x=>x[0]===g)?.[1]).filter(Boolean).join(' · '))}</p>
  <form id="pf" class="allsteps" novalidate style="margin-top:10px">${fields(p,true)}<div class="err" id="err" role="alert"></div><button class="btn" style="margin-top:12px">Salvar alterações</button></form>
+ <h2>Conexões</h2>${conexoes()}
  <h2>Seus dados</h2>
  <button class="btn sec" data-act="reset">Recomeçar o plano na semana 1</button>
  <button class="btn sec" style="margin-top:8px" data-act="export">Copiar meus dados (JSON)</button>
  <button class="btn danger" style="margin-top:8px" data-sheet="apagar">Apagar todos os meus dados</button>
  <p class="sm mu" style="margin-top:16px">Forja Fitness é um app de bem-estar e não substitui avaliação médica, nutricional ou de um profissional de educação física. ${db?'Dados salvos na sua conta do Claude.':'Versão protótipo: dados salvos só neste aparelho.'}</p>`;
+}
+function conexoes(){
+ const how=`<details class="note" style="margin-top:12px"><summary style="cursor:pointer;color:var(--tx);font-weight:600">Como ligar o relógio ao Strava</summary><p style="margin-top:8px"><strong>Garmin:</strong> app Garmin Connect → Mais → Configurações → Aplicativos conectados → Strava.</p><p style="margin-top:6px"><strong>Amazfit:</strong> app Zepp → Perfil → Vinculação de contas de terceiros → Strava.</p><p style="margin-top:6px">Depois disso, cada treino do relógio vai para o Strava e o Forja busca de lá.</p></details>`;
+ if(window.claude)return `<div class="card"><strong>Strava</strong><p class="sm mu" style="margin-top:4px">A conexão com o Strava funciona no app instalado pelo site: moraisstudio92-svg.github.io/TREINODODIA</p></div>`;
+ if(!stravaOK())return `<div class="card"><strong>Strava</strong><p class="sm mu" style="margin-top:4px">${CONFIG.apiBase?'Verificando o servidor…':'Em configuração. Em breve dá para conectar.'}</p></div>`;
+ if(!ST.conn)return `<div class="card"><strong>Strava</strong><p class="sm mu" style="margin-top:4px">Traga do relógio o tempo, a distância, a frequência cardíaca e as calorias gastas de cada treino. O Forja só lê suas atividades.</p>${connBtn()}${ST.s?'<button class="btn ghost" style="margin-top:8px" data-act="check">Já autorizei, verificar</button>':''}${how}</div>`;
+ return `<div class="card"><div class="row sp"><div><strong>Strava</strong><p class="sm" style="color:var(--ok);margin-top:2px">Conectado${ST.nome?' · '+esc(ST.nome):''}</p></div>${syncBtn()}</div><p class="sm mu" style="margin-top:8px">${syncInfo()} · ${ST.acts.length} ${ST.acts.length===1?'atividade':'atividades'} nos últimos 30 dias</p><button class="btn ghost" style="margin-top:12px" data-act="disc">Desconectar Strava</button>${how}</div>`;
 }
 /* ----- camada: folhas e descanso ----- */
 function renderLayer(){
@@ -483,7 +533,7 @@ let tt;function toast(m,label,fn){let t=$('.toast');if(t)t.remove();t=document.c
  if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.remove()};t.append(b)}document.body.append(t);clearTimeout(tt);tt=setTimeout(()=>t.remove(),label?5000:2600)}
 
 /* ================= FOTO → CALORIAS ================= */
-const aiReady=()=>!!(AI.sample||CONFIG.fotoEndpoint);
+const aiReady=()=>!!(AI.sample||(CONFIG.apiBase&&SRV.foto&&!window.claude));
 const PROMPT=`Você estima calorias de refeições a partir de fotos, para um app de acompanhamento diário em português do Brasil.
 Na imagem anexada há (provavelmente) uma refeição. Identifique cada alimento ou bebida visível, estime a porção em medida caseira brasileira com gramas aproximados e as calorias aproximadas de cada item.
 Seja realista com porções típicas; se algo estiver oculto ou incerto (molhos, óleo, recheios), use um valor moderado e diga isso em "observacao".
@@ -503,7 +553,7 @@ async function analyze(file){
  const ctl=ui.ctl=new AbortController();
  try{const blob=await shrink(file);let r;
   if(AI.sample)r=await AI.sample.json(PROMPT,{images:[blob],signal:ctl.signal,cache:false});
-  else{const res=await fetch(CONFIG.fotoEndpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:await toB64(blob),mediaType:'image/jpeg'}),signal:ctl.signal});if(!res.ok)throw{code:'http'};r=await res.json()}
+  else{const res=await fetch(CONFIG.apiBase+'/foto',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:await toB64(blob),mediaType:'image/jpeg'}),signal:ctl.signal});if(!res.ok)throw{code:'http'};r=await res.json()}
   if(ui.editor?.status!=='analyzing'||ctl.signal.aborted)return;
   const items=(Array.isArray(r&&r.itens)?r.itens:[]).slice(0,20).map(x=>({n:String(x.nome||'').slice(0,60),porcao:String(x.porcao||'').slice(0,60),kcal:Math.max(0,Math.min(5000,Math.round(Number(x.kcal)||0)))})).filter(x=>x.n);
   ui.editor.items=items.length?items:[blank()];ui.editor.status=items.length?'ok':'manual';ui.editor.msg=items.length?String(r.observacao||'').slice(0,220):(String(r&&r.observacao||'')||'Não reconheci comida na foto.')+' Adicione os itens manualmente.';
@@ -528,6 +578,9 @@ document.addEventListener('click',e=>{
  else if(a==='set'){const D=Dget(k),i=+b.dataset.i,j=+b.dataset.j,wo=workout(p,new Date()),cur=D.sets[i]||0;
   D.sets[i]=j<cur?j:j+1;saveLog();const x=wo.items[i];
   if(D.sets[i]>cur&&x.rest&&D.sets[i]<x.sets)ui.rest={end:Date.now()+x.rest*1000};render()}
+ else if(a==='sync')sync(true);
+ else if(a==='check'){checkConn().then(()=>{if(!ST.conn)toast('Ainda não encontramos a autorização. Toque em Conectar Strava e autorize.')})}
+ else if(a==='disc')disconnect();
  else if(a==='r15'&&ui.rest){ui.rest.end+=15000}
  else if(a==='rskip'){ui.rest=null;renderRest()}
  else if(a==='ok'){const D=Dget(k);if(D.ok)return;D.ok=true;D.at=Date.now();ui.rest=null;saveLog();render();toast(`Treino concluído! Sequência: ${streak(p)} ${streak(p)===1?'dia':'dias'}.`)}
@@ -549,6 +602,7 @@ document.addEventListener('click',e=>{
  else if(a==='export'){const txt=JSON.stringify(S,null,1);navigator.clipboard.writeText(txt).then(()=>toast('Dados copiados.'),()=>toast('Não deu para copiar neste navegador.'))}
  else if(a==='wipe'){const ref=db&&uid;S={profile:null,log:{days:{}}};try{localStorage.removeItem(LS);localStorage.removeItem(LS_OLD)}catch(e){}
   if(ref){db.doc(`data/users/${uid}/profile`).delete().catch(()=>{});db.doc(`data/users/${uid}/log`).delete().catch(()=>{})}
+  if(ST.conn&&stravaOK())api('/strava/sair',{s:ST.s}).catch(()=>{});ST={s:'',conn:false,nome:'',acts:[],last:0};stSave();
   ui.sheet=null;ui.step=1;ui.draft=null;ui.tab='inicio';closeEditor();ui.rest=null;render();toast('Todos os dados foram apagados.')}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet){ui.sheet=null;renderLayer()}});
@@ -583,6 +637,14 @@ ui.loading=!S.profile&&!!window.claude;render();
  }catch(e){}
  clearTimeout(lim);ui.loading=false;render();
 })();
+/* Strava: verifica o servidor, a conexão e sincroniza ao abrir */
+if(location.hash==='#strava'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+if(CONFIG.apiBase&&!window.claude){
+ fetch(CONFIG.apiBase+'/status').then(r=>r.json()).then(j=>{SRV.strava=!!j.strava;SRV.foto=!!j.foto;render();
+  if(ST.s&&!ST.conn)checkConn();else if(ST.conn&&Date.now()-(ST.last||0)>20*60e3)sync(false)}).catch(()=>{});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!stravaOK())return;
+  if(ST.s&&!ST.conn)checkConn();else if(ST.conn&&Date.now()-(ST.last||0)>20*60e3)sync(false)});
+}
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>

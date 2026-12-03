@@ -1,5 +1,5 @@
 // Forja Fitness — guarda o app no celular para abrir mesmo sem internet
-const CACHE = 'forja-v2';
+const CACHE = 'forja-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
