@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Forja Fitness</title>
 <meta name="description" content="Supere sua versão de ontem. Treino do dia, água e calorias por foto.">
 <meta name="theme-color" content="#101113">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" id="lman" href="manifest.webmanifest">
+<link rel="icon" id="lfav" href="icons/icon-192.png">
+<link rel="apple-touch-icon" id="lapl" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forja">
@@ -24,7 +24,8 @@
    LAYOUT: coluna única mobile até 560px; abas fixas embaixo; barra lateral a partir de 900px */
 :root{color-scheme:dark;--bg:#101113;--s1:#202124;--s2:#28292D;--or:#F34D17;--ac:#FF591F;--tx:#F5F5F5;--mu:#A7A8AD;--bd:#393A3D;--wa:#60BAFF;--ok:#6BCB91;--wn:#F4BF68;--ink:#101113}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+*{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -160,6 +161,10 @@ textarea.in{min-height:84px;resize:vertical}
 .acts{list-style:none;margin:12px 0 0;padding:0}
 .act{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd)}
 .act:first-child{border-top:0}
+.icgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.icopt{display:grid;justify-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:2px solid var(--bd);background:var(--s2);font-size:13px;font-weight:600}
+.icopt img{width:64px;height:64px;border-radius:16px;display:block}
+.icopt[aria-pressed=true]{border-color:var(--ac);background:var(--hot,var(--s1))}
 .act>div:first-child{flex:1;min-width:0}
 .act>:last-child{flex:none}
 .btn .spin{width:16px;height:16px;border-width:2px}
@@ -272,7 +277,7 @@ const I={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',dumb:'<path d="M6
 const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
 /* ================= DOMÍNIO ================= */
-const GOALS=[['emagrecimento','Emagrecimento','Perder gordura com treino e hábitos'],['massa','Ganho de massa muscular','Ficar mais forte e construir músculo'],['definicao','Definição','Manter a massa e reduzir gordura'],['condicionamento','Condicionamento físico','Mais fôlego e disposição'],['saude','Saúde e bem-estar','Se mexer e se sentir melhor']];
+const GOALS=[['emagrecimento','Emagrecimento','Perder gordura com treino e hábitos'],['massa','Ganho de massa muscular','Ficar mais forte e construir músculo'],['definicao','Definição','Manter a massa e reduzir gordura'],['condicionamento','Condicionamento físico','Mais fôlego e disposição'],['saude','Saúde e bem-estar','Mexer-se mais e sentir-se melhor']];
 const LOCAIS=[['casa','Em casa'],['academia','Academia'],['ambos','Os dois']];
 const LEVELS=[['iniciante','Iniciante'],['intermediario','Intermediário'],['avancado','Avançado']];
 const MINS=[15,20,30,45,60];
@@ -286,8 +291,8 @@ const LIB={
  gym:{A:[['Leg press',12],['Supino máquina',10],['Puxada frontal',10],['Cadeira flexora',12],['Prancha',30,'s']],B:[['Agachamento no smith',10],['Remada sentada',10],['Desenvolvimento máquina',10],['Cadeira extensora',12],['Abdominal na polia',12]]},
  corpo:{A:[['Agachamento livre',15],['Flexão de braço',10],['Ponte de glúteo',15],['Superman',12],['Prancha',30,'s']],B:[['Afundo para trás',12,'cada perna'],['Flexão fechada',8],['Stiff unilateral sem peso',10,'cada perna'],['Ponte de glúteo unilateral',12,'cada lado'],['Dead bug',10,'cada lado']]}
 };
-const RUN=['6× (1 min correndo + 2 min andando)','6× (2 min correndo + 1min30 andando)','5× (3 min correndo + 1 min andando)','3× (5 min correndo + 1 min andando)'];
-const SWIM=['8× (1 min nadando moderado + 30s parado)','6× (2 min nadando + 30s parado)','5× (3 min nadando + 30s parado)','3× (5 min nadando + 1 min parado)'];
+const RUN=['6× (1 min correndo + 2 min andando)','6× (2 min correndo + 1 min 30 s andando)','5× (3 min correndo + 1 min andando)','3× (5 min correndo + 1 min andando)'];
+const SWIM=['8× (1 min nadando moderado + 30 s parado)','6× (2 min nadando + 30 s parado)','5× (3 min nadando + 30 s parado)','3× (5 min nadando + 1 min parado)'];
 
 const weekOf=(p,d)=>Math.max(1,Math.floor((monday(d)-parse(p.start))/(7*864e5))+1);
 const daysOn=p=>[1,2,3,4,5,6,0].filter(d=>(p.dias||[]).includes(d));
@@ -308,15 +313,15 @@ function workout(p,date){
   if(tool==='halter'&&!has('banco'))lst=lst.map(x=>x[0]==='Supino com halteres'?['Supino com halteres no chão',10]:x);
   if(tool==='corpo'&&has('elasticos'))lst=lst.map(x=>x[0]==='Superman'?['Remada com elástico',12]:x);
   lst=lst.slice(0,{15:3,20:4}[m]||5);
-  const items=lst.map(([name,r,u])=>({n:name,sets,reps:u==='s'?`${r+10*(w-1)}s`:`${r+(w>=2?2:0)}${u?' '+u:''}`,d:w>=4?'Desça em 3s e pause 2s na parte mais difícil':'',rest}));
-  const FIN=m>=30&&g.some(x=>['emagrecimento','condicionamento','definicao'].includes(x))?{n:'Finalizador',sets:4,reps:`30s ${has('saco')?'de saco forte':'de burpee'} + 30s ${has('kettlebell')?'de swing':'de polichinelo'}`,d:'1 min de descanso entre os rounds',rest:60}:null;
-  const PULL=has('barrafixa')&&m>=45?{n:'Barra fixa',sets,reps:'máx. com boa técnica',d:'Ou negativas de 5s',rest}:null;
+  const items=lst.map(([name,r,u])=>({n:name,sets,reps:u==='s'?`${r+10*(w-1)} s`:`${r+(w>=2?2:0)}${u?' '+u:''}`,d:w>=4?'Desça em 3 s e pause 2 s na parte mais difícil':'',rest}));
+  const FIN=m>=30&&g.some(x=>['emagrecimento','condicionamento','definicao'].includes(x))?{n:'Finalizador',sets:4,reps:`30s ${has('saco')?'de saco forte':'de burpee'} + 30 s ${has('kettlebell')?'de swing':'de polichinelo'}`,d:'1 min de descanso entre os rounds',rest:60}:null;
+  const PULL=has('barrafixa')&&m>=45?{n:'Barra fixa',sets,reps:'máx. com boa técnica',d:'Ou negativas de 5 s',rest}:null;
   o={title:t==='A'?'Força A':'Força B',focus:t==='A'?'Corpo inteiro · pernas e empurrar':'Corpo inteiro · posterior e puxar',items:[WU,...items,PULL,FIN]};
  }else if(t==='hiit'){
   const rd=(w===1?6:8)+(g.includes('condicionamento')?2:0)-(m<=20?2:0);
-  o={title:has('saco')?'HIIT no saco':'HIIT corporal',focus:'Condicionamento',items:[WU,has('saco')?{n:'Rounds no saco',sets:rd,reps:'30s no máximo + 30s leve',d:'Use bandagem ou luva',rest:0}:{n:'Rounds corporais',sets:rd,reps:'30s forte + 30s leve',d:'Alterne burpee, polichinelo e escalador',rest:0},{n:'Prancha',sets:3,reps:'30–40s',rest:30},{n:'Dead bug',sets:3,reps:'10 cada lado',rest:30},IM]};
+  o={title:has('saco')?'HIIT no saco':'HIIT corporal',focus:'Condicionamento',items:[WU,has('saco')?{n:'Rounds no saco',sets:rd,reps:'30s no máximo + 30 s leve',d:'Use bandagem ou luva',rest:0}:{n:'Rounds corporais',sets:rd,reps:'30s forte + 30 s leve',d:'Alterne burpee, polichinelo e escalador',rest:0},{n:'Prancha',sets:3,reps:'30–40 s',rest:30},{n:'Dead bug',sets:3,reps:'10 cada lado',rest:30},IM]};
  }else if(t==='cardio'){
-  if(has('rua'))o={title:'Corrida',focus:'Cardio leve · ritmo de conversa',items:[{n:'Caminhada para aquecer',sets:1,reps:'5 min',rest:0},{n:'Corrida intervalada',sets:1,reps:RUN[w-1],d:'Se doer canela ou joelho, repita a semana anterior',rest:0},{n:'Caminhada para soltar',sets:1,reps:'5 min',rest:0},n>=1&&has('piscina')?{n:'Plano B: natação',sets:1,reps:SWIM[w-1],d:'Pernas cansadas? Troque a corrida por isto',rest:0,alt:1}:null,IM]};
+  if(has('rua'))o={title:'Corrida',focus:'Cardio leve · ritmo de conversa',items:[{n:'Caminhada para aquecer',sets:1,reps:'5 min',rest:0},{n:'Corrida intervalada',sets:1,reps:RUN[w-1],d:'Se a canela ou o joelho doerem, repita a semana anterior',rest:0},{n:'Caminhada para soltar',sets:1,reps:'5 min',rest:0},n>=1&&has('piscina')?{n:'Plano B: natação',sets:1,reps:SWIM[w-1],d:'Pernas cansadas? Troque a corrida por esta opção',rest:0,alt:1}:null,IM]};
   else if(has('piscina'))o={title:'Natação',focus:'Cardio leve',items:[{n:'Nado solto',sets:1,reps:'5 min',rest:0},{n:'Séries',sets:1,reps:SWIM[w-1],rest:0},{n:'Nado solto',sets:1,reps:'5 min',rest:0},IM]};
   else if(p.local!=='casa')o={title:'Esteira ou bike',focus:'Cardio leve',items:[{n:'Aquecimento leve',sets:1,reps:'5 min',rest:0},{n:'Intervalos',sets:1,reps:RUN[w-1].replace(/correndo/g,'forte').replace(/andando/g,'leve'),rest:0},{n:'Desaceleração',sets:1,reps:'5 min',rest:0},IM]};
   else o={title:'Caminhada rápida',focus:'Cardio leve',items:[{n:'Caminhada rápida',sets:1,reps:`${Math.min(m,30+5*(w-1))} min`,d:'Dá para conversar, mas não para cantar',rest:0},IM]};
@@ -500,7 +505,7 @@ function inicio(p){
  const st=wkd.map(x=>[x,dayStatus(p,x)]);
  const sym={feito:['check','Concluído'],desc:['dash','Descanso'],plan:['ring','Planejado'],hoje:['dot','Hoje'],perd:['x','Sem registro']};
  const sk=streak(p);
- const bmsg=wo.type==='descanso'?'Hoje é descanso. Recuperar também é treino!':done?`Treino feito! ${sk} ${sk===1?'dia':'dias'} de sequência. Brasa acesa!`:sk?`${sk} ${sk===1?'dia':'dias'} de sequência. Bora manter a brasa acesa?`:'Cada pequena escolha conta. Bora começar?';
+ const bmsg=wo.type==='descanso'?'Hoje é descanso. Recuperar também é treino!':done?`Treino feito! ${sk} ${sk===1?'dia':'dias'} de sequência. Brasa acesa!`:sk?`${sk} ${sk===1?'dia':'dias'} de sequência. Vamos manter a brasa acesa?`:'Cada pequena escolha conta. Vamos começar?';
  return `${header(p)}<div class="date">${esc(dt)}</div><div class="greet"><div><h1>Vamos evoluir, ${esc(p.nome.split(' ')[0])}?</h1><p class="mu" style="margin-top:6px">${bmsg}</p></div>${masc('inicio',92,reacting('inicio'))}</div>${hero}
  <h2>Seu progresso diário</h2><div class="grid">
   <button class="card mc" data-go="comida"><span class="k">${ic('flame')}Calorias</span><span class="v">${cu(kc,'int')} kcal</span>${kg?`<div class="bar"><i style="width:${Math.min(100,kc/kg*100)}%"></i></div><span class="goal">Meta: ${nf.format(kg)} kcal</span>`:`<span class="goal">${isMinor(p)?'Registro sem meta':'Sem meta definida'}</span>`}${(()=>{const b=sum(dayActs(k),a=>+a.kcal||0);return b?`<span class="goal" style="color:var(--ac)">Gastas no treino: ${nf.format(b)} kcal</span>`:''})()}</button>
@@ -517,7 +522,7 @@ function treino(p){
  const total=sum(wo.items,x=>x.sets),dn=sum(wo.items.map((x,i)=>Math.min(x.sets,D.sets[i]||0)),x=>x);
  const wl=wo.week>4?'Fase 1 concluída · nível mantido':`Semana ${wo.week} de 4`;
  let html=`${header(p,false)}<div class="date">${wl.toUpperCase()}</div><h1>${esc(wo.title)}</h1><p class="mu" style="margin-top:6px">${wo.type==='descanso'?'Recuperação planejada. Descanso não é falha.':`${wo.min} min · ${esc(wo.focus)}`}</p>`;
- const kmsg=wo.type==='descanso'?'Hoje eu também descanso. Amanhã a gente volta forte!':D.ok?'Treino concluído. Que orgulho!':dn===0?'Começa pelo aquecimento. Toque em cada série quando terminar.':dn>=total?'Tudo feito! Toque em Concluir treino.':dn/total<.5?`Boa! ${dn} de ${total} séries.`:`Falta pouco: ${dn} de ${total}. Segura firme!`;
+ const kmsg=wo.type==='descanso'?'Hoje eu também descanso. Amanhã voltamos com tudo!':D.ok?'Treino concluído. Que orgulho!':dn===0?'Comece pelo aquecimento. Toque em cada série quando terminar.':dn>=total?'Tudo feito! Toque em Concluir treino.':dn/total<.5?`Boa! ${dn} de ${total} séries.`:`Falta pouco: ${dn} de ${total}. Segure firme!`;
  html+=buddy('treino',kmsg);
  if(p.limite)html+=`<div class="note wn">Você informou: “${esc(p.limite)}”. Pule ou adapte o que causar dor e procure um profissional se ela continuar. Nunca treine com dor aguda.</div>`;
  if(wo.type!=='descanso'){
@@ -539,7 +544,7 @@ function comida(p){
  let h=`${header(p,false)}<div class="date">COMIDA DE HOJE</div><div class="row sp" style="align-items:flex-end"><div><div class="kcal">${cu(kc,'int')}</div><p class="mu">kcal estimadas hoje</p></div>${kg?`<p class="sm mu" style="text-align:right">meta<br><strong style="color:var(--tx)">${nf.format(kg)} kcal</strong></p>`:''}</div>
  ${kg?`<div class="bar" style="margin-top:12px"><i style="width:${Math.min(100,kc/kg*100)}%"></i></div>`:isMinor(p)?'':`<button class="btn ghost" style="margin-top:12px;min-height:44px" data-go="perfil">Definir meta de calorias</button>`}`;
  const nm=(D.food||[]).length;
- if(!E)h+=buddy('comida',nm?`Hoje: ${nf.format(kc)} kcal em ${nm} ${nm===1?'refeição':'refeições'}.${kg?` Meta: ${nf.format(kg)} kcal.`:''}`:'Tira uma foto do prato que eu calculo as calorias pra você.');
+ if(!E)h+=buddy('comida',nm?`Hoje: ${nf.format(kc)} kcal em ${nm} ${nm===1?'refeição':'refeições'}.${kg?` Meta: ${nf.format(kg)} kcal.`:''}`:'Tire uma foto do prato, e eu calculo as calorias para você.');
  if(E)h+=editor(E);
  else h+=`<label class="photo">${ic('cam')} Fotografar refeição<input type="file" accept="image/*" capture="environment" id="foto" aria-label="Fotografar refeição"></label>
   <button class="btn ghost" style="margin-top:8px" data-act="manual">${ic('plus')} Adicionar sem foto</button>
@@ -571,12 +576,12 @@ const chips=(name,list,sel,type='checkbox',cls='')=>`<div class="chips ${cls}">$
 function fields(p,all){
  p=p||{};const on=s=>all||ui.step===s?' on':'';
  return `<div class="step${on(1)}">${all?'<h3>Seu perfil</h3>':''}
-  <label class="f" for="nome">Nome ou apelido</label><input class="in" id="nome" autocomplete="given-name" value="${esc(p.nome)}"><p class="hint">Para te chamar pelo nome.</p>
+  <label class="f" for="nome">Nome ou apelido</label><input class="in" id="nome" autocomplete="given-name" value="${esc(p.nome)}"><p class="hint">Para chamarmos você pelo nome.</p>
   <div class="two"><div><label class="f" for="idade">Idade</label><input class="in" id="idade" inputmode="numeric" value="${esc(p.idade??'')}" placeholder="anos"></div>
   <div><label class="f" for="peso">Peso (kg)</label><input class="in" id="peso" inputmode="decimal" value="${esc(p.peso??'')}" placeholder="opcional"></div></div>
   <div class="two"><div><label class="f" for="altura">Altura (cm)</label><input class="in" id="altura" inputmode="numeric" value="${esc(p.altura??'')}" placeholder="opcional"></div>
   <div><label class="f" for="cel">Celular</label><input class="in" id="cel" inputmode="tel" autocomplete="tel" value="${esc(p.cel)}" placeholder="opcional"></div></div>
-  <p class="hint">Idade ajusta as sugestões; peso ajuda a sugerir a meta de água. Tudo é opcional, menos o nome.</p></div>
+  <p class="hint">A idade ajusta as sugestões, e o peso ajuda a calcular a meta de água. Só o nome é obrigatório.</p></div>
  <div class="step${on(2)}">${all?'<h3>Objetivo</h3>':''}<p class="mu" style="margin:${all?'8px':'0'} 0 12px">Pode escolher mais de um.</p>${chips('goals',GOALS,p.goals,'checkbox','gc')}</div>
  <div class="step${on(3)}">${all?'<h3>Rotina de treino</h3>':''}
   <label class="f">Onde você treina</label>${chips('local',LOCAIS,[p.local||'casa'],'radio')}
@@ -621,6 +626,7 @@ function perfil(p){
  return `${header(p,false)}<div class="date">PERFIL</div><h1>${esc(p.nome)}</h1><p class="mu" style="margin-top:6px">${esc((p.goals||[]).map(g=>GOALS.find(x=>x[0]===g)?.[1]).filter(Boolean).join(' · '))}</p>
  ${buddy('perfil','Seus dados, seu ritmo. Mude o que quiser e toque em Salvar.')}
  <form id="pf" class="allsteps" novalidate style="margin-top:10px">${fields(p,true)}<div class="err" id="err" role="alert"></div><button class="btn" style="margin-top:12px">Salvar alterações</button></form>
+ <h2>Ícone do app</h2>${iconPicker(p)}
  <h2>Conexões</h2>${conexoes()}
  <h2>Seus dados</h2>
  <button class="btn sec" data-act="reset">Recomeçar o plano na semana 1</button>
@@ -628,10 +634,16 @@ function perfil(p){
  <button class="btn danger" style="margin-top:8px" data-sheet="apagar">Apagar todos os meus dados</button>
  <p class="sm mu" style="margin-top:16px">Forja Fitness é um app de bem-estar e não substitui avaliação médica, nutricional ou de um profissional de educação física. ${db?'Dados salvos na sua conta do Claude.':'Versão protótipo: dados salvos só neste aparelho.'}</p>`;
 }
+const ICONES=[['logo','Logo Forja','icons/icon-192.png'],['brasa','Brasa','icons/brasa-192.png'],['kettle','Kettle','icons/kettle-192.png'],['pao','Pãozinho','icons/pao-192.png'],['gota','Gotinha','icons/gota-192.png'],['crono','Cronô','icons/crono-192.png']];
+function applyIcon(id){if(!ICONES.some(x=>x[0]===id))id='logo';const l=id==='logo';
+ const m=$('#lman'),f=$('#lfav'),a=$('#lapl');if(m)m.href=l?'manifest.webmanifest':`manifest-${id}.webmanifest`;if(f)f.href=l?'icons/icon-192.png':`icons/${id}-192.png`;if(a)a.href=l?'icons/apple-touch-icon.png':`icons/${id}-180.png`}
+function iconPicker(p){const cur=p.icone||'logo';
+ return `<div class="card"><div class="icgrid">${ICONES.map(([id,n,src])=>`<button class="icopt" data-act="icone" data-id="${id}" aria-pressed="${cur===id}"><img src="${src}" alt="" width="64" height="64"><span>${n}</span></button>`).join('')}</div>
+ <p class="sm mu" style="margin-top:12px">Para o novo ícone aparecer na tela inicial, remova o atalho atual e adicione de novo: no iPhone, Compartilhar → Adicionar à Tela de Início; no Android, menu ⋮ → Instalar app.</p></div>`}
 function conexoes(){
  const how=`<details class="note" style="margin-top:12px"><summary style="cursor:pointer;color:var(--tx);font-weight:600">Como ligar o relógio ao Strava</summary><p style="margin-top:8px"><strong>Garmin:</strong> app Garmin Connect → Mais → Configurações → Aplicativos conectados → Strava.</p><p style="margin-top:6px"><strong>Amazfit:</strong> app Zepp → Perfil → Vinculação de contas de terceiros → Strava.</p><p style="margin-top:6px">Depois disso, cada treino do relógio vai para o Strava e o Forja busca de lá.</p></details>`;
  if(window.claude)return `<div class="card"><strong>Strava</strong><p class="sm mu" style="margin-top:4px">A conexão com o Strava funciona no app instalado pelo site: moraisstudio92-svg.github.io/TREINODODIA</p></div>`;
- if(!stravaOK())return `<div class="card"><strong>Strava</strong><p class="sm mu" style="margin-top:4px">${CONFIG.apiBase?'Verificando o servidor…':'Em configuração. Em breve dá para conectar.'}</p></div>`;
+ if(!stravaOK())return `<div class="card"><strong>Strava</strong><p class="sm mu" style="margin-top:4px">${CONFIG.apiBase?'Verificando o servidor…':'Em configuração. Em breve será possível conectar.'}</p></div>`;
  if(!ST.conn)return `<div class="card"><strong>Strava</strong><p class="sm mu" style="margin-top:4px">Traga do relógio o tempo, a distância, a frequência cardíaca e as calorias gastas de cada treino. O Forja só lê suas atividades.</p>${connBtn()}${ST.s?'<button class="btn ghost" style="margin-top:8px" data-act="check">Já autorizei, verificar</button>':''}${how}</div>`;
  return `<div class="card"><div class="row sp"><div><strong>Strava</strong><p class="sm" style="color:var(--ok);margin-top:2px">Conectado${ST.nome?' · '+esc(ST.nome):''}</p></div>${syncBtn()}</div><p class="sm mu" style="margin-top:8px">${syncInfo()} · ${ST.acts.length} ${ST.acts.length===1?'atividade':'atividades'} nos últimos 30 dias</p><button class="btn ghost" style="margin-top:12px" data-act="disc">Desconectar Strava</button>${how}</div>`;
 }
@@ -641,7 +653,7 @@ function renderLayer(){
  if(ui.sheet==='agua'){const p=S.profile,D=Dget(today()),ml=dayWater(D),wg=waterGoal(p),f=Math.min(1,ml/wg),y=290-250*f;
   const BP='M75 10h50v30c0 10 35 22 35 55v190a25 25 0 0 1-25 25H65a25 25 0 0 1-25-25V95c0-33 35-45 35-55z';
   el.innerHTML=`<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Hidratação"><div class="row sp"><h2 style="margin:0">Hidratação</h2><button class="icb" data-close="1" aria-label="Fechar">${ic('x')}</button></div>
-  ${buddy('agua',ml>=wg?'Meta batida! Tô feliz e hidratada.':ml===0?'Primeiro gole do dia? Toque em +250.':`Faltam ${nf.format(wg-ml)} ml. Mais um gole?`,76)}
+  ${buddy('agua',ml>=wg?'Meta batida! Estou feliz e hidratada!':ml===0?'Primeiro gole do dia? Toque em +250.':`Faltam ${nf.format(wg-ml)} ml. Mais um gole?`,76)}
   <div class="water"><svg class="bottle" viewBox="0 0 200 320" role="img" aria-label="Garrafa ${Math.round(f*100)}% cheia"><defs><clipPath id="bc"><path d="${BP}"/></clipPath></defs><path d="${BP}" fill="#14263a"/><g clip-path="url(#bc)"><g class="lvl" data-y="${y}" style="transform:translateY(${ui.lastY??y}px)"><g class="wv"><path d="M0 8q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0V400H0z" fill="#60BAFF"/></g></g></g><path d="${BP}" fill="none" stroke="#60BAFF" stroke-width="5"/><rect x="70" y="0" width="60" height="16" rx="5" fill="#60BAFF"/></svg>
   <div><div class="wbig">${L(ml)}</div><p class="mu" style="margin-top:6px">de ${L(wg)} · ${Math.round(ml/wg*100)}%</p><p style="margin-top:8px;font-weight:600">${ml>=wg?'Meta do dia alcançada.':`Faltam ${nf.format(wg-ml)} ml`}</p></div></div>
   <div class="cups">${[150,250,350,500].map(v=>`<button class="cup" data-act="w" data-v="${v}">+${v}</button>`).join('')}</div>
@@ -652,7 +664,7 @@ function renderLayer(){
   const g=el.querySelector('.lvl');requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.transform=`translateY(${g.dataset.y}px)`}));ui.lastY=y;
  }else if(ui.sheet==='atv'){
   el.innerHTML=`<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Registrar treino do relógio"><div class="row sp"><h2 style="margin:0">Treino do relógio</h2><button class="icb" data-close="1" aria-label="Fechar">${ic('x')}</button></div>
-  ${buddy('inicio','Copia do relógio o que ele mostrou no fim do treino.',72)}
+  ${buddy('inicio','Copie os dados que o relógio mostrou no fim do treino.',72)}
   <label class="f">Tipo</label>${chips('atvtipo',ATV.map(x=>[x,x]),['Corrida'],'radio')}
   <div class="two"><div><label class="f" for="atvkm">Distância (km)</label><input class="in" id="atvkm" inputmode="decimal" placeholder="Ex.: 5,2"></div><div><label class="f" for="atvkcal">Calorias (kcal)</label><input class="in" id="atvkcal" inputmode="numeric" placeholder="Ex.: 420"></div></div>
   <label class="f" for="atvmin">Tempo (min) <span class="mu">(opcional)</span></label><input class="in" id="atvmin" inputmode="numeric" placeholder="Ex.: 35">
@@ -728,6 +740,7 @@ document.addEventListener('click',e=>{
   if(mi==null){$('#atverr').textContent='Tempo inválido.';return}
   const D=Dget(k),it={id:rid(),t:Date.now(),tipo,km:km||0,kcal:Math.round(kc),min:mi?Math.round(mi):0};D.atv.push(it);react('inicio');buzz(20);saveLog();ui.sheet=null;render();toast(`${tipo}: ${nf.format(it.kcal)} kcal registradas.`,'Desfazer',()=>{D.atv=D.atv.filter(x=>x.id!==it.id);saveLog();render()})}
  else if(a==='delatv'){const D=Dget(k),it=D.atv.find(x=>x.id===b.dataset.id);if(!it)return;D.atv=D.atv.filter(x=>x.id!==it.id);saveLog();render();toast('Registro excluído.','Desfazer',()=>{D.atv.push(it);saveLog();render()})}
+ else if(a==='icone'){S.profile.icone=b.dataset.id;applyIcon(S.profile.icone);saveProfile();render();toast('Ícone escolhido. Agora refaça o atalho na tela inicial.')}
  else if(a==='sync')sync(true);
  else if(a==='check'){checkConn().then(()=>{if(!ST.conn)toast('Ainda não encontramos a autorização. Toque em Conectar Strava e autorize.')})}
  else if(a==='disc')disconnect();
@@ -760,7 +773,7 @@ document.addEventListener('change',e=>{if(e.target.id==='foto'&&e.target.files&&
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f&&ui.editor){const it=ui.editor.items[+t.dataset.i];if(!it)return;if(t.dataset.f==='kcal')t.value=t.value.replace(/[^\d]/g,'').slice(0,4);it[t.dataset.f]=t.value;const el=$('#etot');if(el)el.textContent=nf.format(sum(ui.editor.items,x=>+x.kcal||0))+' kcal'}
  if(t.id==='cel'){const d=t.value.replace(/\D/g,'').slice(0,11);t.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d}});
-function finishOb(){const d=ui.draft;S.profile={...d,start:key(monday(new Date())),criado:today(),v:2};saveProfile();ui.tab='inicio';ui.step=1;render();scrollTo(0,0);toast('Painel pronto. Bora!')}
+function finishOb(){const d=ui.draft;S.profile={...d,start:key(monday(new Date())),criado:today(),v:2};saveProfile();ui.tab='inicio';ui.step=1;render();scrollTo(0,0);toast('Painel pronto. Vamos lá!')}
 document.addEventListener('submit',e=>{e.preventDefault();const f=readForm();
  if(e.target.id==='ob'){const er=check(f,ui.step);if(er){$('#err').textContent=er[1];return}ui.draft={...ui.draft,...clean(f)};if(ui.step<4){ui.step++;render();scrollTo(0,0);return}finishOb()}
  else{const er=check(f);if(er){$('#err').textContent=er[1];return}S.profile={...S.profile,...clean(f)};react('perfil');saveProfile();render();scrollTo(0,0);toast('Perfil salvo.')}});
@@ -771,7 +784,7 @@ if(cached&&cached.profile)S={profile:cached.profile,log:cached.log||{days:{}}};
 else{const old=lsLoad(LS_OLD);if(old&&old.profile){const o=old.profile,gm={emagrecer:'emagrecimento',forca:'massa',condicionamento:'condicionamento'};
  ui.draft={nome:o.nome,peso:o.peso||null,cel:o.cel||'',goals:(o.goals||[]).map(g=>gm[g]).filter(Boolean),equip:['corpo',...(o.equip||[]).map(x=>x==='barra'?'barrafixa':x)],level:'intermediario',local:'casa',minutos:30,dias:[1,2,3,4,5,6],carb:!!o.carb};
  if(old.log&&old.log.days)S.log={days:old.log.days}}}
-if(!S.log||!S.log.days)S.log={days:{}};norm();
+if(!S.log||!S.log.days)S.log={days:{}};norm();if(S.profile)applyIcon(S.profile.icone);
 ui.loading=!S.profile&&!!window.claude;render();
 (async()=>{
  if(!window.claude||!window.claude.use){ui.loading=false;render();return}
@@ -785,7 +798,7 @@ ui.loading=!S.profile&&!!window.claude;render();
    if(ls.exists){const r=JSON.parse(JSON.stringify(ls.data()));S.log={days:{...(r.days||{}),...S.log.days}};norm()}else if(Object.keys(S.log.days).length)put('log',JSON.parse(JSON.stringify(S.log)));
    lsSave()}
  }catch(e){}
- clearTimeout(lim);ui.loading=false;render();
+ clearTimeout(lim);ui.loading=false;if(S.profile)applyIcon(S.profile.icone);render();
 })();
 /* Strava: verifica o servidor, a conexão e sincroniza ao abrir */
 if(location.hash==='#strava'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
