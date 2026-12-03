@@ -259,6 +259,7 @@ textarea.in{min-height:84px;resize:vertical}
 /* ================= CONFIG ================= */
 // Versão GitHub: endereço do servidor do app (Strava + foto). Veja worker/README.md. Vazio = sem Strava e sem foto automática fora do Claude.
 const CONFIG={apiBase:'https://forja.moraisstudio92.workers.dev'};
+const VERSAO='03/12/2026 17:40';
 const LS='forja-v2',LS_OLD='treino-do-dia-v1';
 
 /* ================= UTIL ================= */
@@ -632,7 +633,8 @@ function perfil(p){
  <button class="btn sec" data-act="reset">Recomeçar o plano na semana 1</button>
  <button class="btn sec" style="margin-top:8px" data-act="export">Copiar meus dados (JSON)</button>
  <button class="btn danger" style="margin-top:8px" data-sheet="apagar">Apagar todos os meus dados</button>
- <p class="sm mu" style="margin-top:16px">Forja Fitness é um app de bem-estar e não substitui avaliação médica, nutricional ou de um profissional de educação física. ${db?'Dados salvos na sua conta do Claude.':'Versão protótipo: dados salvos só neste aparelho.'}</p>`;
+ <p class="sm mu" style="margin-top:16px">Forja Fitness é um app de bem-estar e não substitui avaliação médica, nutricional ou de um profissional de educação física. ${db?'Dados salvos na sua conta do Claude.':'Versão protótipo: dados salvos só neste aparelho.'}</p>
+ <p class="sm mu" style="margin-top:8px">Versão do app: ${VERSAO}</p>`;
 }
 const ICONES=[['logo','Logo Forja','icons/icon-192.png'],['brasa','Brasa','icons/brasa-192.png'],['kettle','Kettle','icons/kettle-192.png'],['pao','Pãozinho','icons/pao-192.png'],['gota','Gotinha','icons/gota-192.png'],['crono','Cronô','icons/crono-192.png']];
 function applyIcon(id){if(!ICONES.some(x=>x[0]===id))id='logo';const l=id==='logo';
@@ -808,7 +810,11 @@ if(CONFIG.apiBase&&!window.claude){
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!stravaOK())return;
   if(ST.s&&!ST.conn)checkConn();else if(ST.conn&&Date.now()-(ST.last||0)>20*60e3)sync(false)});
 }
-if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}));
+ let recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(recarregou)return;recarregou=true;location.reload()});
+}
 }
 </script>
 </body>

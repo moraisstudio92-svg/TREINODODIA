@@ -1,9 +1,9 @@
-// Forja Fitness — guarda o app no celular para abrir mesmo sem internet
-const CACHE = 'forja-v7';
+// Forja Fitness — funciona sem internet e busca sempre a versão mais nova
+const CACHE = 'forja-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -14,18 +14,20 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Rede primeiro (pega as atualizações); sem internet, usa a cópia guardada
+// Rede primeiro, sem usar o cache do navegador (pega atualizações na hora); sem internet, usa a cópia guardada
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const mesmoSite = new URL(req.url).origin === location.origin;
   e.respondWith(
-    fetch(e.request)
+    fetch(mesmoSite ? new Request(req, { cache: 'no-cache' }) : req)
       .then(res => {
-        if (res.ok && new URL(e.request.url).origin === location.origin) {
+        if (res.ok && mesmoSite) {
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
+          caches.open(CACHE).then(c => c.put(req, copy));
         }
         return res;
       })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
+      .catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
   );
 });
