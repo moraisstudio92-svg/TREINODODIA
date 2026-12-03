@@ -180,6 +180,53 @@ textarea.in{min-height:84px;resize:vertical}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--tx);color:var(--ink);padding:10px 12px 10px 16px;border-radius:12px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px)}
 .toast button{flex:none;white-space:nowrap;border:0;background:var(--ink);color:var(--tx);border-radius:8px;min-height:36px;padding:0 12px;font-weight:700}
 .empty{text-align:center;padding:22px 16px;border:1px dashed var(--bd);border-radius:16px;color:var(--mu);margin-top:8px}
+/* mascotes */
+.masc{display:block;overflow:visible;flex:none}
+.masc *{transform-box:view-box}
+.masc .body{animation:bob .7s ease-in-out infinite alternate}
+.masc .legL{animation:sw .7s ease-in-out infinite alternate}
+.masc .legR{animation:sw .7s ease-in-out infinite alternate-reverse}
+.masc .armL{animation:sw2 .7s ease-in-out infinite alternate}
+.masc .armR{animation:sw2 .7s ease-in-out infinite alternate-reverse}
+.masc .eyes{animation:blink 4.2s infinite}
+.masc .shd{transform-origin:60px 133px;animation:shd .7s ease-in-out infinite alternate}
+.masc .flexL{animation:flex 1.1s ease-in-out infinite alternate}
+.masc .flexR{animation:flex 1.1s ease-in-out infinite alternate-reverse}
+.masc .flick{animation:flick .45s ease-in-out infinite alternate}
+.masc .hand{animation:spin 3s linear infinite}
+.masc.jump .body{animation:jump .85s cubic-bezier(.3,1.4,.5,1)}
+.masc.jump .eyes{transform:scaleY(.25)}
+@keyframes bob{to{transform:translateY(-3px)}}
+@keyframes sw{from{transform:rotate(13deg)}to{transform:rotate(-13deg)}}
+@keyframes sw2{from{transform:rotate(-22deg)}to{transform:rotate(18deg)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes shd{to{transform:scaleX(.86);opacity:.25}}
+@keyframes flex{from{transform:rotate(8deg)}to{transform:rotate(-14deg)}}
+@keyframes flick{to{transform:scale(1.02,1.05) skewX(-2deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes jump{0%{transform:none}30%{transform:translateY(-18px) scale(1.06)}62%{transform:translateY(0) scale(1.06,.92)}80%{transform:translateY(-4px)}100%{transform:none}}
+.buddy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-top:14px}
+.bubble{position:relative;background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.45}
+.bubble::before{content:'';position:absolute;left:-7px;top:50%;width:12px;height:12px;background:var(--s1);border-left:1px solid var(--bd);border-bottom:1px solid var(--bd);transform:translateY(-50%) rotate(45deg)}
+.bubble .who{display:block;font:800 13px/1 'Barlow Condensed',sans-serif;color:var(--ac);margin-bottom:5px}
+.greet{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.mc{position:relative}
+.mc .mm{position:absolute;right:8px;top:6px;pointer-events:none}
+/* entrada dinâmica */
+.app.enter>*{animation:rise .34s cubic-bezier(.2,.8,.2,1) both}
+.app.enter>*:nth-child(2){animation-delay:.03s}.app.enter>*:nth-child(3){animation-delay:.06s}.app.enter>*:nth-child(4){animation-delay:.09s}.app.enter>*:nth-child(5){animation-delay:.12s}.app.enter>*:nth-child(6){animation-delay:.15s}.app.enter>*:nth-child(n+7){animation-delay:.18s}
+.app.enter .bar i{animation:grow .8s cubic-bezier(.2,.8,.2,1) both .15s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes grow{from{width:0}}
+.sheet{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.set,.cup,.mini,.tab,.chip{transition:transform .12s,background .15s,border-color .15s}
+.set:active,.cup:active,.mini:active,.tab:active{transform:scale(.92)}
+.set[aria-pressed=true]{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{50%{transform:scale(1.15)}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;animation:fall 1.7s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes fall{to{transform:translate(var(--dx),108vh) rotate(var(--r))}}
 @media(max-width:350px){.water{grid-template-columns:1fr}.cups{grid-template-columns:repeat(2,minmax(0,1fr))}.it{grid-template-columns:minmax(0,1fr) 80px 44px}}
 @media(min-width:900px){
  body.in{padding-left:232px}
@@ -347,6 +394,77 @@ function stravaHome(p,k,D){
  <p class="sm mu" style="margin-top:10px">${syncInfo()}${ST.nome?' · '+esc(ST.nome):''}</p></div>`;
 }
 
+/* ================= MASCOTES (SVG vetorial: nítidos em qualquer resolução) ================= */
+const K='#101113',OR='#F34D17',WH='#F5F5F5';
+const mEyes=(y=62,l=50,r=70,dark=false)=>`<g class="eyes" style="transform-origin:60px ${y}px"><ellipse cx="${l}" cy="${y}" rx="6.2" ry="7.2" fill="#fff" stroke="${K}" stroke-width="2"/><ellipse cx="${r}" cy="${y}" rx="6.2" ry="7.2" fill="#fff" stroke="${K}" stroke-width="2"/><circle class="pup" cx="${l+1.2}" cy="${y+1}" r="3.4" fill="${K}"/><circle class="pup" cx="${r+1.2}" cy="${y+1}" r="3.4" fill="${K}"/><circle cx="${l+2.4}" cy="${y-.8}" r="1.2" fill="#fff"/><circle cx="${r+2.4}" cy="${y-.8}" r="1.2" fill="#fff"/></g>`;
+const mFace=(y=62,mouth='#101113')=>mEyes(y)+`<path d="M53 ${y+12} q7 7 14 0" fill="none" stroke="${mouth}" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="42" cy="${y+9}" rx="4.5" ry="2.6" fill="#FF7A8A" opacity=".45"/><ellipse cx="78" cy="${y+9}" rx="4.5" ry="2.6" fill="#FF7A8A" opacity=".45"/>`;
+const mShoe=(x,y)=>`<path d="M${x-9} ${y} h13 c4 0 7 2.5 7 6 v1.5 h-21 c-1.6 0-2.4-1.2-2-2.6z" fill="#fff" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/><path d="M${x-10.5} ${y+5.4} h21" stroke="${OR}" stroke-width="2.4"/>`;
+const mLegs=(hy=104,fy=124,lx=50,rx=70)=>`<g class="legL" style="transform-origin:${lx}px ${hy}px"><path d="M${lx} ${hy} L${lx-2} ${fy}" stroke="${K}" stroke-width="8" stroke-linecap="round"/><path d="M${lx} ${hy} L${lx-2} ${fy}" stroke="#E9E9EC" stroke-width="4" stroke-linecap="round"/>${mShoe(lx-2,fy)}</g><g class="legR" style="transform-origin:${rx}px ${hy}px"><path d="M${rx} ${hy} L${rx+2} ${fy}" stroke="${K}" stroke-width="8" stroke-linecap="round"/><path d="M${rx} ${hy} L${rx+2} ${fy}" stroke="#E9E9EC" stroke-width="4" stroke-linecap="round"/>${mShoe(rx+4,fy)}</g>`;
+const mArms=(sy=80,lx=32,rx=88,hand='#fff')=>`<g class="armL" style="transform-origin:${lx}px ${sy}px"><path d="M${lx} ${sy} q-9 6 -11 17" fill="none" stroke="${K}" stroke-width="7.5" stroke-linecap="round"/><path d="M${lx} ${sy} q-9 6 -11 17" fill="none" stroke="#E9E9EC" stroke-width="3.6" stroke-linecap="round"/><circle cx="${lx-11}" cy="${sy+18}" r="4.6" fill="${hand}" stroke="${K}" stroke-width="2.2"/></g><g class="armR" style="transform-origin:${rx}px ${sy}px"><path d="M${rx} ${sy} q9 6 11 17" fill="none" stroke="${K}" stroke-width="7.5" stroke-linecap="round"/><path d="M${rx} ${sy} q9 6 11 17" fill="none" stroke="#E9E9EC" stroke-width="3.6" stroke-linecap="round"/><circle cx="${rx+11}" cy="${sy+18}" r="4.6" fill="${hand}" stroke="${K}" stroke-width="2.2"/></g>`;
+const mShadow=`<ellipse class="shd" cx="60" cy="133" rx="26" ry="3.6" fill="#000" opacity=".35"/>`;
+const MASC={
+ /* Gotinha — água */
+ agua:(u)=>{const D='M60 14 C60 14 30 50 30 77 a30 30 0 0 0 60 0 C90 50 60 14 60 14z';return `<defs><linearGradient id="gA${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9AD6FF"/><stop offset="1" stop-color="#2F8FE6"/></linearGradient><clipPath id="cA${u}"><path d="${D}"/></clipPath></defs>${mShadow}
+  <g class="body">${mLegs(103,124)}${mArms(82,33,87)}
+  <path d="${D}" fill="url(#gA${u})" stroke="${K}" stroke-width="3"/>
+  <g clip-path="url(#cA${u})"><rect x="0" y="88" width="120" height="30" fill="${OR}"/><rect x="0" y="88" width="120" height="3" fill="#fff" opacity=".9"/><rect x="51" y="93" width="18" height="11" rx="2" fill="#fff"/><text x="60" y="102" text-anchor="middle" font-size="8.5" font-weight="800" font-family="Inter,sans-serif" fill="${K}">01</text><rect x="0" y="40" width="120" height="8" fill="${OR}"/></g>
+  <path d="M86 42 l12 -5 l-3 8 l7 4 l-14 -1z" fill="${OR}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="44" cy="56" rx="5" ry="10" transform="rotate(25 44 56)" fill="#fff" opacity=".45"/>
+  ${mFace(64)}</g>`},
+ /* Pãozinho — comida */
+ comida:(u)=>{const P='M30 52 a15 15 0 0 1 6-27 a24 24 0 0 1 48 0 a15 15 0 0 1 6 27 v48 a7 7 0 0 1 -7 7 h-46 a7 7 0 0 1 -7 -7z';return `<defs><clipPath id="cC${u}"><path d="${P}"/></clipPath></defs>${mShadow}
+  <g class="body">${mLegs(106,124)}${mArms(80,30,90,'#F7DCA8')}
+  <path d="${P}" fill="#F7DCA8" stroke="${K}" stroke-width="9" stroke-linejoin="round"/><path d="${P}" fill="#F7DCA8" stroke="#C77A33" stroke-width="5" stroke-linejoin="round"/>
+  <g clip-path="url(#cC${u})"><rect x="0" y="86" width="120" height="30" fill="${OR}"/><path d="M0 86 h120" stroke="#fff" stroke-width="3"/><path d="M38 86 v24 M82 86 v24" stroke="#fff" stroke-width="2.4" opacity=".85"/><rect x="0" y="33" width="120" height="7" fill="${OR}"/></g>
+  <path d="M90 34 l11 -4 l-2 7 l6 4 l-13 -1z" fill="${OR}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>
+  <g fill="#E3B877"><circle cx="40" cy="78" r="1.6"/><circle cx="82" cy="76" r="1.6"/><circle cx="76" cy="48" r="1.4"/><circle cx="44" cy="46" r="1.4"/></g>
+  ${mFace(60)}</g>`},
+ /* Kettle — treino */
+ treino:(u)=>`<defs><radialGradient id="gT${u}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5A5E66"/><stop offset="1" stop-color="#1E2023"/></radialGradient><clipPath id="cT${u}"><circle cx="60" cy="78" r="29"/></clipPath></defs>${mShadow}
+  <g class="body">${mLegs(104,124)}
+  <path d="M42 54 a18 18 0 0 1 36 0" fill="none" stroke="${K}" stroke-width="14" stroke-linecap="round"/><path d="M42 54 a18 18 0 0 1 36 0" fill="none" stroke="#3A3D43" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="60" cy="78" r="29" fill="url(#gT${u})" stroke="${K}" stroke-width="3"/>
+  <g clip-path="url(#cT${u})"><rect x="0" y="58" width="120" height="7" fill="${OR}"/></g>
+  <path d="M88 60 l11 -4 l-2 7 l6 4 l-13 -1z" fill="${OR}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>
+  <g class="flexL" style="transform-origin:34px 80px"><path d="M33 82 q-12 -2 -14 -16" fill="none" stroke="${K}" stroke-width="7.5" stroke-linecap="round"/><path d="M33 82 q-12 -2 -14 -16" fill="none" stroke="#E9E9EC" stroke-width="3.6" stroke-linecap="round"/><circle cx="19" cy="63" r="5" fill="#fff" stroke="${K}" stroke-width="2.2"/></g>
+  <g class="flexR" style="transform-origin:86px 80px"><path d="M87 82 q12 -2 14 -16" fill="none" stroke="${K}" stroke-width="7.5" stroke-linecap="round"/><path d="M87 82 q12 -2 14 -16" fill="none" stroke="#E9E9EC" stroke-width="3.6" stroke-linecap="round"/><circle cx="101" cy="63" r="5" fill="#fff" stroke="${K}" stroke-width="2.2"/></g>
+  <ellipse cx="48" cy="70" rx="5" ry="8" transform="rotate(30 48 70)" fill="#fff" opacity=".12"/>
+  ${mEyes(78)}<path d="M53 90 q7 7 14 0" fill="none" stroke="${WH}" stroke-width="3.2" stroke-linecap="round"/></g>`,
+ /* Brasa — início */
+ inicio:(u)=>{const F='M60 12 C67 30 90 42 90 74 a30 30 0 0 1 -60 0 C30 56 42 44 47 30 C51 43 55 46 60 48 C57 35 55 24 60 12z';return `<defs><linearGradient id="gI${u}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#F34D17"/><stop offset=".65" stop-color="#FF8A2A"/><stop offset="1" stop-color="#FFC44D"/></linearGradient><clipPath id="cI${u}"><path d="${F}"/></clipPath></defs>${mShadow}
+  <g class="body">${mLegs(102,124)}${mArms(84,31,89,'#FFD27A')}
+  <g class="flick" style="transform-origin:60px 104px"><path d="${F}" fill="url(#gI${u})" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M60 58 C66 66 76 72 74 84 a14 14 0 0 1 -28 0 C46 74 54 70 60 58z" fill="#FFE08A" opacity=".75"/>
+  <g clip-path="url(#cI${u})"><rect x="0" y="52" width="120" height="7" fill="${K}"/><rect x="0" y="54.5" width="120" height="2" fill="${OR}"/></g></g>
+  ${mFace(68)}</g>`},
+ /* Cronô — perfil */
+ perfil:(u)=>`<defs><clipPath id="cP${u}"><circle cx="60" cy="74" r="30"/></clipPath></defs>${mShadow}
+  <g class="body">${mLegs(103,124)}${mArms(80,31,89)}
+  <rect x="53" y="30" width="14" height="10" rx="3" fill="#C9CBD0" stroke="${K}" stroke-width="2.6"/><rect x="50" y="26" width="20" height="6" rx="3" fill="${OR}" stroke="${K}" stroke-width="2.4"/>
+  <path d="M84 46 l6 -6" stroke="${K}" stroke-width="8" stroke-linecap="round"/><path d="M84 46 l6 -6" stroke="#C9CBD0" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="60" cy="74" r="30" fill="${WH}" stroke="${K}" stroke-width="3"/>
+  <g clip-path="url(#cP${u})"><rect x="0" y="50" width="120" height="7" fill="${OR}"/></g>
+  <g stroke="#B9BBC1" stroke-width="2" stroke-linecap="round"><path d="M60 59 v3"/><path d="M60 100 v3"/><path d="M33 81 h3"/><path d="M84 81 h3"/></g>
+  <g class="hand" style="transform-origin:60px 81px"><path d="M60 81 L60 64" stroke="${OR}" stroke-width="2.6" stroke-linecap="round"/></g>
+  ${mFace(76)}</g>`
+};
+let mU=0;
+const masc=(k,size=96,react=false)=>`<svg class="masc m-${k}${react?' jump':''}" width="${size}" height="${Math.round(size*140/120)}" viewBox="0 0 120 140" role="img" aria-label="${({agua:'Gotinha',comida:'Pãozinho',treino:'Kettle',inicio:'Brasa',perfil:'Cronô'})[k]}">${MASC[k](++mU)}</svg>`;
+const reacting=k=>ui.react&&ui.react.k===k&&Date.now()-ui.react.t<900;
+const react=k=>{ui.react={k,t:Date.now()}};
+const buddy=(k,msg,size=88)=>`<div class="buddy">${masc(k,size,reacting(k))}<div class="bubble"><span class="who">${({agua:'Gotinha',comida:'Pãozinho',treino:'Kettle',inicio:'Brasa',perfil:'Cronô'})[k]}</span>${msg}</div></div>`;
+
+/* ----- efeitos: contagem animada, confete, vibração ----- */
+const fmtN=(v,f)=>f==='L'?L(v):nf.format(Math.round(v));
+const cu=(v,f)=>`<span class="cu" data-to="${+v||0}" data-f="${f}">${fmtN(+v||0,f)}</span>`;
+const calmo=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(){if(calmo())return;document.querySelectorAll('#app .cu').forEach(el=>{const to=+el.dataset.to,f=el.dataset.f;if(!to)return;const t0=performance.now(),d=650;
+ const st=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=fmtN(to*e,f);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
+function confetti(){if(calmo())return;const c=document.createElement('div');c.className='confetti';const cols=['#F34D17','#FF8A2A','#FFC44D','#60BAFF','#6BCB91','#F5F5F5'];
+ c.innerHTML=[...Array(36)].map(()=>`<i style="left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};--dx:${Math.round(Math.random()*160-80)}px;--r:${Math.round(Math.random()*720-360)}deg;animation-delay:${(Math.random()*.25).toFixed(2)}s"></i>`).join('');
+ document.body.append(c);setTimeout(()=>c.remove(),2200)}
+const buzz=(ms=12)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
 /* ================= RENDER ================= */
 const TABS=[['inicio','Início','home'],['treino','Treino','dumb'],['comida','Comida','cam'],['perfil','Perfil','user']];
 function render(){
@@ -356,6 +474,7 @@ function render(){
  tabs.hidden=false;document.body.classList.add('in');
  $('#tabbtns').innerHTML=TABS.map(([id,l,i])=>`<button class="tab" data-tab="${id}"${ui.tab===id?' aria-current="page"':''}>${ic(i)}${l}</button>`).join('');
  app.innerHTML=({inicio,treino,comida,perfil}[ui.tab])(S.profile);
+ if(ui.prevTab!==ui.tab){ui.prevTab=ui.tab;app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');countUp();clearTimeout(ui.et);ui.et=setTimeout(()=>app.classList.remove('enter'),900)}
  renderLayer();renderRest();
 }
 function header(p,sub=true){return `<div class="row sp"><div><div class="brand">${ic('kb')}FORJA</div>${sub?'<div class="slogan">SUPERE SUA VERSÃO DE ONTEM.</div>':''}</div><button class="av" data-tab="perfil" aria-label="Abrir perfil">${esc((p.nome||'?').trim().charAt(0).toUpperCase())}</button></div>`}
@@ -371,14 +490,16 @@ function inicio(p){
  ${done?`<button class="btn dark" data-go="treino">${ic('check')} Treino concluído</button>`:`<button class="btn dark" data-go="treino">Começar meu treino ${ic('chev')}</button>`}</section>`;
  const st=wkd.map(x=>[x,dayStatus(p,x)]);
  const sym={feito:['check','Concluído'],desc:['dash','Descanso'],plan:['ring','Planejado'],hoje:['dot','Hoje'],perd:['x','Sem registro']};
- return `${header(p)}<div class="date">${esc(dt)}</div><h1>Vamos evoluir, ${esc(p.nome.split(' ')[0])}?</h1><p class="mu" style="margin-top:6px">Cada pequena escolha conta.</p>${hero}
+ const sk=streak(p);
+ const bmsg=wo.type==='descanso'?'Hoje é descanso. Recuperar também é treino!':done?`Treino feito! ${sk} ${sk===1?'dia':'dias'} de sequência. Brasa acesa!`:sk?`${sk} ${sk===1?'dia':'dias'} de sequência. Bora manter a brasa acesa?`:'Cada pequena escolha conta. Bora começar?';
+ return `${header(p)}<div class="date">${esc(dt)}</div><div class="greet"><div><h1>Vamos evoluir, ${esc(p.nome.split(' ')[0])}?</h1><p class="mu" style="margin-top:6px">${bmsg}</p></div>${masc('inicio',92,reacting('inicio'))}</div>${hero}
  <h2>Seu progresso diário</h2><div class="grid">
-  <button class="card mc" data-go="comida"><span class="k">${ic('flame')}Calorias</span><span class="v">${nf.format(kc)} kcal</span>${kg?`<div class="bar"><i style="width:${Math.min(100,kc/kg*100)}%"></i></div><span class="goal">Meta: ${nf.format(kg)} kcal</span>`:`<span class="goal">${isMinor(p)?'Registro sem meta':'Sem meta definida'}</span>`}</button>
-  <div class="card mc"><button class="k" data-sheet="agua" style="border:0;background:none;padding:0;text-align:left">${ic('drop')}Hidratação ${ic('chev')}</button><span class="v" style="color:var(--wa)">${L(ml)}</span><div class="bar w"><i style="width:${Math.min(100,ml/wg*100)}%"></i></div><button class="mini" data-act="w" data-v="250">+250 ml</button></div>
+  <button class="card mc" data-go="comida"><span class="k">${ic('flame')}Calorias</span><span class="v">${cu(kc,'int')} kcal</span>${kg?`<div class="bar"><i style="width:${Math.min(100,kc/kg*100)}%"></i></div><span class="goal">Meta: ${nf.format(kg)} kcal</span>`:`<span class="goal">${isMinor(p)?'Registro sem meta':'Sem meta definida'}</span>`}</button>
+  <div class="card mc"><span class="mm">${masc('agua',38,reacting('agua'))}</span><button class="k" data-sheet="agua" style="border:0;background:none;padding:0;text-align:left">${ic('drop')}Hidratação ${ic('chev')}</button><span class="v" style="color:var(--wa)">${cu(ml,'L')}</span><div class="bar w"><i style="width:${Math.min(100,ml/wg*100)}%"></i></div><button class="mini" data-act="w" data-v="250">+250 ml</button></div>
   <button class="card mc" data-go="treino"><span class="k">${ic('dumb')}Treinos</span><span class="v">${doneW}/${planned}</span><div class="bar g"><i style="width:${planned?Math.min(100,doneW/planned*100):0}%"></i></div><span class="goal">nesta semana</span></button>
   <div class="card mc"><span class="k">${ic('flame')}Sequência</span><span class="v" style="color:var(--ac)">${streak(p)} ${streak(p)===1?'dia':'dias'}</span><span class="goal">treinos seguidos, sem contar descansos</span></div>
  </div>${stravaHome(p,k,D)}
- <h2>Sua alimentação</h2><button class="link" data-go="comida"><span class="row">${ic('cam')}<span><strong>Fotografar refeição</strong><br><span class="sm mu">${(D.food||[]).length?`${D.food.length} ${D.food.length===1?'refeição registrada':'refeições registradas'} hoje`:'Calorias estimadas a partir da foto'}</span></span></span>${ic('chev')}</button>
+ <h2>Sua alimentação</h2><button class="link" data-go="comida"><span class="row">${masc('comida',44,reacting('comida'))}<span><strong>Fotografar refeição</strong><br><span class="sm mu">${(D.food||[]).length?`${D.food.length} ${D.food.length===1?'refeição registrada':'refeições registradas'} hoje`:'Calorias estimadas a partir da foto'}</span></span></span>${ic('chev')}</button>
  <h2>Consistência semanal</h2><div class="week">${st.map(([x,s])=>`<div><div class="d${key(x)===k?' t':''}">${DOWS.find(z=>z[0]===x.getDay())[1]}</div><div class="st ${s}" role="img" aria-label="${DOWS.find(z=>z[0]===x.getDay())[2]}: ${sym[s][1]}">${ic(sym[s][0])}</div></div>`).join('')}</div>
  <div class="legend">${Object.values(sym).map(([i,l])=>`<span class="row" style="gap:4px">${ic(i)}${l}</span>`).join('')}</div>`;
 }
@@ -387,6 +508,8 @@ function treino(p){
  const total=sum(wo.items,x=>x.sets),dn=sum(wo.items.map((x,i)=>Math.min(x.sets,D.sets[i]||0)),x=>x);
  const wl=wo.week>4?'Fase 1 concluída · nível mantido':`Semana ${wo.week} de 4`;
  let html=`${header(p,false)}<div class="date">${wl.toUpperCase()}</div><h1>${esc(wo.title)}</h1><p class="mu" style="margin-top:6px">${wo.type==='descanso'?'Recuperação planejada. Descanso não é falha.':`${wo.min} min · ${esc(wo.focus)}`}</p>`;
+ const kmsg=wo.type==='descanso'?'Hoje eu também descanso. Amanhã a gente volta forte!':D.ok?'Treino concluído. Que orgulho!':dn===0?'Começa pelo aquecimento. Toque em cada série quando terminar.':dn>=total?'Tudo feito! Toque em Concluir treino.':dn/total<.5?`Boa! ${dn} de ${total} séries.`:`Falta pouco: ${dn} de ${total}. Segura firme!`;
+ html+=buddy('treino',kmsg);
  if(p.limite)html+=`<div class="note wn">Você informou: “${esc(p.limite)}”. Pule ou adapte o que causar dor e procure um profissional se ela continuar. Nunca treine com dor aguda.</div>`;
  if(wo.type!=='descanso'){
   html+=`<div class="prog"><div class="bar g"><i style="width:${total?dn/total*100:0}%"></i></div><span class="sm mu" style="white-space:nowrap">${dn}/${total} séries</span></div>`;
@@ -404,8 +527,10 @@ function treino(p){
 }
 function comida(p){
  const k=today(),D=Dget(k),kc=dayKcal(D),kg=!isMinor(p)&&p.metaKcal,E=ui.editor;
- let h=`${header(p,false)}<div class="date">COMIDA DE HOJE</div><div class="row sp" style="align-items:flex-end"><div><div class="kcal">${nf.format(kc)}</div><p class="mu">kcal estimadas hoje</p></div>${kg?`<p class="sm mu" style="text-align:right">meta<br><strong style="color:var(--tx)">${nf.format(kg)} kcal</strong></p>`:''}</div>
+ let h=`${header(p,false)}<div class="date">COMIDA DE HOJE</div><div class="row sp" style="align-items:flex-end"><div><div class="kcal">${cu(kc,'int')}</div><p class="mu">kcal estimadas hoje</p></div>${kg?`<p class="sm mu" style="text-align:right">meta<br><strong style="color:var(--tx)">${nf.format(kg)} kcal</strong></p>`:''}</div>
  ${kg?`<div class="bar" style="margin-top:12px"><i style="width:${Math.min(100,kc/kg*100)}%"></i></div>`:isMinor(p)?'':`<button class="btn ghost" style="margin-top:12px;min-height:44px" data-go="perfil">Definir meta de calorias</button>`}`;
+ const nm=(D.food||[]).length;
+ if(!E)h+=buddy('comida',nm?`Hoje: ${nf.format(kc)} kcal em ${nm} ${nm===1?'refeição':'refeições'}.${kg?` Meta: ${nf.format(kg)} kcal.`:''}`:'Tira uma foto do prato que eu calculo as calorias pra você.');
  if(E)h+=editor(E);
  else h+=`<label class="photo">${ic('cam')} Fotografar refeição<input type="file" accept="image/*" capture="environment" id="foto" aria-label="Fotografar refeição"></label>
   <button class="btn ghost" style="margin-top:8px" data-act="manual">${ic('plus')} Adicionar sem foto</button>
@@ -485,6 +610,7 @@ function onboard(){
 }
 function perfil(p){
  return `${header(p,false)}<div class="date">PERFIL</div><h1>${esc(p.nome)}</h1><p class="mu" style="margin-top:6px">${esc((p.goals||[]).map(g=>GOALS.find(x=>x[0]===g)?.[1]).filter(Boolean).join(' · '))}</p>
+ ${buddy('perfil','Seus dados, seu ritmo. Mude o que quiser e toque em Salvar.')}
  <form id="pf" class="allsteps" novalidate style="margin-top:10px">${fields(p,true)}<div class="err" id="err" role="alert"></div><button class="btn" style="margin-top:12px">Salvar alterações</button></form>
  <h2>Conexões</h2>${conexoes()}
  <h2>Seus dados</h2>
@@ -506,6 +632,7 @@ function renderLayer(){
  if(ui.sheet==='agua'){const p=S.profile,D=Dget(today()),ml=dayWater(D),wg=waterGoal(p),f=Math.min(1,ml/wg),y=290-250*f;
   const BP='M75 10h50v30c0 10 35 22 35 55v190a25 25 0 0 1-25 25H65a25 25 0 0 1-25-25V95c0-33 35-45 35-55z';
   el.innerHTML=`<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Hidratação"><div class="row sp"><h2 style="margin:0">Hidratação</h2><button class="icb" data-close="1" aria-label="Fechar">${ic('x')}</button></div>
+  ${buddy('agua',ml>=wg?'Meta batida! Tô feliz e hidratada.':ml===0?'Primeiro gole do dia? Toque em +250.':`Faltam ${nf.format(wg-ml)} ml. Mais um gole?`,76)}
   <div class="water"><svg class="bottle" viewBox="0 0 200 320" role="img" aria-label="Garrafa ${Math.round(f*100)}% cheia"><defs><clipPath id="bc"><path d="${BP}"/></clipPath></defs><path d="${BP}" fill="#14263a"/><g clip-path="url(#bc)"><g class="lvl" data-y="${y}" style="transform:translateY(${ui.lastY??y}px)"><g class="wv"><path d="M0 8q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0V400H0z" fill="#60BAFF"/></g></g></g><path d="${BP}" fill="none" stroke="#60BAFF" stroke-width="5"/><rect x="70" y="0" width="60" height="16" rx="5" fill="#60BAFF"/></svg>
   <div><div class="wbig">${L(ml)}</div><p class="mu" style="margin-top:6px">de ${L(wg)} · ${Math.round(ml/wg*100)}%</p><p style="margin-top:8px;font-weight:600">${ml>=wg?'Meta do dia alcançada.':`Faltam ${nf.format(wg-ml)} ml`}</p></div></div>
   <div class="cups">${[150,250,350,500].map(v=>`<button class="cup" data-act="w" data-v="${v}">+${v}</button>`).join('')}</div>
@@ -573,17 +700,17 @@ document.addEventListener('click',e=>{
  else if(a==='skip4'){const f=readForm();ui.draft={...ui.draft,...clean(f),metaKcal:null};finishOb()}
  else if(a==='w'||a==='wc'){const now=Date.now();if(now-lastTap<350)return;lastTap=now;
   const v=a==='w'?+b.dataset.v:num($('#wcustom')?.value,20,3000);if(!v){toast('Digite um valor entre 20 e 3000 ml.');return}
-  Dget(k).wa.push({id:rid(),ml:v,t:now});saveLog();render();toast(`+${v} ml registrados`,'Desfazer',()=>{const W=Dget(k).wa;W.pop();saveLog();render()})}
+  Dget(k).wa.push({id:rid(),ml:v,t:now});react('agua');buzz();saveLog();render();toast(`+${v} ml registrados`,'Desfazer',()=>{const W=Dget(k).wa;W.pop();saveLog();render()})}
  else if(a==='wundo'){Dget(k).wa.pop();saveLog();render()}
  else if(a==='set'){const D=Dget(k),i=+b.dataset.i,j=+b.dataset.j,wo=workout(p,new Date()),cur=D.sets[i]||0;
-  D.sets[i]=j<cur?j:j+1;saveLog();const x=wo.items[i];
+  D.sets[i]=j<cur?j:j+1;if(D.sets[i]>cur){react('treino');buzz()}saveLog();const x=wo.items[i];
   if(D.sets[i]>cur&&x.rest&&D.sets[i]<x.sets)ui.rest={end:Date.now()+x.rest*1000};render()}
  else if(a==='sync')sync(true);
  else if(a==='check'){checkConn().then(()=>{if(!ST.conn)toast('Ainda não encontramos a autorização. Toque em Conectar Strava e autorize.')})}
  else if(a==='disc')disconnect();
  else if(a==='r15'&&ui.rest){ui.rest.end+=15000}
  else if(a==='rskip'){ui.rest=null;renderRest()}
- else if(a==='ok'){const D=Dget(k);if(D.ok)return;D.ok=true;D.at=Date.now();ui.rest=null;saveLog();render();toast(`Treino concluído! Sequência: ${streak(p)} ${streak(p)===1?'dia':'dias'}.`)}
+ else if(a==='ok'){const D=Dget(k);if(D.ok)return;D.ok=true;D.at=Date.now();ui.rest=null;react(ui.tab==='inicio'?'inicio':'treino');buzz(30);saveLog();render();confetti();toast(`Treino concluído! Sequência: ${streak(p)} ${streak(p)===1?'dia':'dias'}.`)}
  else if(a==='unok'){const D=Dget(k);D.ok=false;delete D.at;saveLog();render();toast('Conclusão desfeita.')}
  else if(a==='manual'){ui.editor={id:null,meal:mealNow(),items:[blank()],img:null,status:'manual',msg:''};render()}
  else if(a==='cancel'){ui.ctl?.abort();ui.editor.status='manual';ui.editor.items=[blank()];ui.editor.msg='Análise cancelada. Digite os itens se quiser.';render()}
@@ -595,7 +722,7 @@ document.addEventListener('click',e=>{
   if(items.some(x=>!x.n||!isFinite(x.kcal))){$('#eerr').textContent='Cada item precisa de nome e calorias (0 a 5000).';return}
   const D=Dget(k),meal={id:E.id||rid(),t:E.t||Date.now(),meal:$('#meal').value,items};
   if(E.id){const i=D.food.findIndex(m=>m.id===E.id);if(i>=0)D.food[i]=meal;else D.food.push(meal)}else D.food.push(meal);
-  saveLog();closeEditor();render();toast('Refeição salva.')}
+  react('comida');buzz();saveLog();closeEditor();render();toast('Refeição salva.')}
  else if(a==='edit'){const m=Dget(k).food.find(x=>x.id===b.dataset.id);if(!m)return;closeEditor();ui.editor={id:m.id,t:m.t,meal:m.meal,items:m.items.map(x=>({...x})),img:null,status:'manual',msg:''};render();scrollTo(0,0)}
  else if(a==='del'){const D=Dget(k),i=D.food.findIndex(x=>x.id===b.dataset.id);if(i<0)return;const [m]=D.food.splice(i,1);saveLog();render();toast('Refeição excluída.','Desfazer',()=>{D.food.push(m);saveLog();render()})}
  else if(a==='reset'){p.start=key(monday(new Date()));saveProfile();render();toast('Plano reiniciado na semana 1.')}
@@ -613,7 +740,7 @@ document.addEventListener('input',e=>{const t=e.target;
 function finishOb(){const d=ui.draft;S.profile={...d,start:key(monday(new Date())),criado:today(),v:2};saveProfile();ui.tab='inicio';ui.step=1;render();scrollTo(0,0);toast('Painel pronto. Bora!')}
 document.addEventListener('submit',e=>{e.preventDefault();const f=readForm();
  if(e.target.id==='ob'){const er=check(f,ui.step);if(er){$('#err').textContent=er[1];return}ui.draft={...ui.draft,...clean(f)};if(ui.step<4){ui.step++;render();scrollTo(0,0);return}finishOb()}
- else{const er=check(f);if(er){$('#err').textContent=er[1];return}S.profile={...S.profile,...clean(f)};saveProfile();render();scrollTo(0,0);toast('Perfil salvo.')}});
+ else{const er=check(f);if(er){$('#err').textContent=er[1];return}S.profile={...S.profile,...clean(f)};react('perfil');saveProfile();render();scrollTo(0,0);toast('Perfil salvo.')}});
 
 /* ================= INÍCIO ================= */
 const cached=lsLoad(LS);
