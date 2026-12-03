@@ -160,6 +160,8 @@ textarea.in{min-height:84px;resize:vertical}
 .acts{list-style:none;margin:12px 0 0;padding:0}
 .act{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd)}
 .act:first-child{border-top:0}
+.act>div:first-child{flex:1;min-width:0}
+.act>:last-child{flex:none}
 .btn .spin{width:16px;height:16px;border-width:2px}
 .spin{width:20px;height:20px;border-radius:50%;border:3px solid rgba(16,17,19,.25);border-top-color:var(--ink);animation:sp .8s linear infinite}
 .spin.l{border-color:var(--bd);border-top-color:var(--ac)}
@@ -355,7 +357,7 @@ async function put(name,data){lsSave();if(!db||!uid)return;
  st.busy=false}
 let lt;function saveLog(){lsSave();clearTimeout(lt);lt=setTimeout(()=>{const cut=key(addDays(new Date(),-120));for(const k in S.log.days)if(k<cut)delete S.log.days[k];put('log',JSON.parse(JSON.stringify(S.log)))},600)}
 function saveProfile(){put('profile',JSON.parse(JSON.stringify(S.profile)))}
-const Dget=k=>S.log.days[k]||(S.log.days[k]={wa:[],food:[],sets:{},ok:false});
+const Dget=k=>{const D=S.log.days[k]||(S.log.days[k]={wa:[],food:[],sets:{},ok:false,atv:[]});D.atv=D.atv||[];return D};
 
 /* ================= STRAVA (relógio) ================= */
 const SRV={strava:false,foto:false};
@@ -383,15 +385,22 @@ const actRow=a=>`<li class="act"><div><strong>${esc(a.nome||TIPOS[a.tipo]||'Ativ
 const syncInfo=()=>ST.last?`Atualizado ${new Date(ST.last).toDateString()===new Date().toDateString()?'às '+new Date(ST.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'em '+new Date(ST.last).toLocaleDateString('pt-BR')}`:'Ainda não sincronizado';
 const connBtn=()=>`<a class="btn" style="margin-top:12px" href="${esc(connectUrl())}" target="_blank" rel="noopener">Conectar Strava</a>`;
 const syncBtn=()=>`<button class="btn sec" style="width:auto;min-height:40px;font-size:14px" data-act="sync"${ui.syncing?' disabled':''}>${ui.syncing?'<span class="spin l"></span> Sincronizando':'Sincronizar'}</button>`;
-function stravaHome(p,k,D){
- if(!stravaOK())return'';
- if(!ST.conn)return `<h2>Relógio</h2><div class="card"><strong>Conecte o Strava</strong><p class="sm mu" style="margin-top:4px">Treinos do Garmin, Amazfit/Zepp e outros relógios chegam pelo Strava com tempo, frequência cardíaca e calorias gastas.</p>${connBtn()}</div>`;
- const acts=actsOn(k),bk=sum(acts,a=>+a.kcal||0),wo=workout(p,new Date());
- return `<div class="row sp" style="margin:28px 0 12px"><h2 style="margin:0">Relógio · Strava</h2>${syncBtn()}</div>
- <div class="card"><div class="grid" style="gap:12px"><div><span class="sm mu">Gastas hoje</span><div class="cond" style="font-size:30px;color:var(--ac)">${nf.format(bk)} kcal</div></div><div><span class="sm mu">Consumidas hoje</span><div class="cond" style="font-size:30px">${nf.format(dayKcal(D))} kcal</div></div></div>
- ${acts.length?`<ul class="acts">${acts.map(actRow).join('')}</ul>`:'<p class="sm mu" style="margin-top:12px">Nenhuma atividade de hoje no Strava ainda.</p>'}
- ${acts.length&&!D.ok&&wo.type!=='descanso'?'<button class="btn" style="margin-top:12px" data-act="ok">Contar como o treino de hoje</button>':''}
- <p class="sm mu" style="margin-top:10px">${syncInfo()}${ST.nome?' · '+esc(ST.nome):''}</p></div>`;
+const ATV=['Corrida','Caminhada','Pedal','Natação','Musculação','Outro'];
+function dayActs(k){const st=stravaOK()&&ST.conn?actsOn(k).map(a=>({...a,src:'s'})):[];
+ const mn=((S.log.days[k]||{}).atv||[]).map(m=>({id:m.id,nome:m.tipo,tipo:m.tipo,tempo:(m.min||0)*60,distancia:(m.km||0)*1000,kcal:m.kcal,src:'m'}));return[...st,...mn]}
+const fkm2=d=>(d/1000).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const actRow2=a=>a.src==='s'?actRow(a):`<li class="act"><div><strong>${esc(a.nome)}</strong><div class="sm mu">Registro manual${a.tempo?' · '+fdur(a.tempo):''}${a.distancia>0?' · '+fkm(a.distancia):''}</div></div><div class="row" style="gap:6px"><strong style="white-space:nowrap">${nf.format(+a.kcal||0)} kcal</strong><button class="icb" data-act="delatv" data-id="${esc(a.id)}" aria-label="Excluir ${esc(a.nome)}">${ic('trash')}</button></div></li>`;
+function relogio(p,k,D,title='Treino do relógio'){
+ const acts=dayActs(k),bk=sum(acts,a=>+a.kcal||0),km=sum(acts,a=>+a.distancia||0),wo=workout(p,new Date());
+ return `<div class="row sp" style="margin:28px 0 12px"><h2 style="margin:0">${title}</h2>${stravaOK()&&ST.conn?syncBtn():''}</div>
+ <div class="card"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+  <div><span class="sm mu">Gastas</span><div class="cond" style="font-size:26px;color:var(--ac);white-space:nowrap">${cu(bk,'int')}<span style="font-size:14px"> kcal</span></div></div>
+  <div><span class="sm mu">Distância</span><div class="cond" style="font-size:26px;white-space:nowrap">${fkm2(km)}<span style="font-size:14px"> km</span></div></div>
+  <div><span class="sm mu">Consumidas</span><div class="cond" style="font-size:26px;white-space:nowrap">${cu(dayKcal(D),'int')}<span style="font-size:14px"> kcal</span></div></div></div>
+ ${acts.length?`<ul class="acts">${acts.map(actRow2).join('')}</ul>`:'<p class="sm mu" style="margin-top:12px">Treinou com o relógio? Registre a distância e as calorias que ele mostrou.</p>'}
+ <button class="btn" style="margin-top:12px" data-sheet="atv">${ic('plus')} Registrar treino do relógio</button>
+ ${acts.length&&!D.ok&&wo.type!=='descanso'?'<button class="btn ghost" style="margin-top:8px" data-act="ok">Contar como o treino de hoje</button>':''}
+ ${stravaOK()?(ST.conn?`<p class="sm mu" style="margin-top:10px">Strava: ${syncInfo()}</p>`:`<a class="sm" style="display:block;margin-top:10px;color:var(--mu)" href="${esc(connectUrl())}" target="_blank" rel="noopener">Conectar Strava para importar automático</a>`):''}</div>`;
 }
 
 /* ================= MASCOTES (SVG vetorial: nítidos em qualquer resolução) ================= */
@@ -494,11 +503,11 @@ function inicio(p){
  const bmsg=wo.type==='descanso'?'Hoje é descanso. Recuperar também é treino!':done?`Treino feito! ${sk} ${sk===1?'dia':'dias'} de sequência. Brasa acesa!`:sk?`${sk} ${sk===1?'dia':'dias'} de sequência. Bora manter a brasa acesa?`:'Cada pequena escolha conta. Bora começar?';
  return `${header(p)}<div class="date">${esc(dt)}</div><div class="greet"><div><h1>Vamos evoluir, ${esc(p.nome.split(' ')[0])}?</h1><p class="mu" style="margin-top:6px">${bmsg}</p></div>${masc('inicio',92,reacting('inicio'))}</div>${hero}
  <h2>Seu progresso diário</h2><div class="grid">
-  <button class="card mc" data-go="comida"><span class="k">${ic('flame')}Calorias</span><span class="v">${cu(kc,'int')} kcal</span>${kg?`<div class="bar"><i style="width:${Math.min(100,kc/kg*100)}%"></i></div><span class="goal">Meta: ${nf.format(kg)} kcal</span>`:`<span class="goal">${isMinor(p)?'Registro sem meta':'Sem meta definida'}</span>`}</button>
+  <button class="card mc" data-go="comida"><span class="k">${ic('flame')}Calorias</span><span class="v">${cu(kc,'int')} kcal</span>${kg?`<div class="bar"><i style="width:${Math.min(100,kc/kg*100)}%"></i></div><span class="goal">Meta: ${nf.format(kg)} kcal</span>`:`<span class="goal">${isMinor(p)?'Registro sem meta':'Sem meta definida'}</span>`}${(()=>{const b=sum(dayActs(k),a=>+a.kcal||0);return b?`<span class="goal" style="color:var(--ac)">Gastas no treino: ${nf.format(b)} kcal</span>`:''})()}</button>
   <div class="card mc"><span class="mm">${masc('agua',38,reacting('agua'))}</span><button class="k" data-sheet="agua" style="border:0;background:none;padding:0;text-align:left">${ic('drop')}Hidratação ${ic('chev')}</button><span class="v" style="color:var(--wa)">${cu(ml,'L')}</span><div class="bar w"><i style="width:${Math.min(100,ml/wg*100)}%"></i></div><button class="mini" data-act="w" data-v="250">+250 ml</button></div>
   <button class="card mc" data-go="treino"><span class="k">${ic('dumb')}Treinos</span><span class="v">${doneW}/${planned}</span><div class="bar g"><i style="width:${planned?Math.min(100,doneW/planned*100):0}%"></i></div><span class="goal">nesta semana</span></button>
   <div class="card mc"><span class="k">${ic('flame')}Sequência</span><span class="v" style="color:var(--ac)">${streak(p)} ${streak(p)===1?'dia':'dias'}</span><span class="goal">treinos seguidos, sem contar descansos</span></div>
- </div>${stravaHome(p,k,D)}
+ </div>${relogio(p,k,D)}
  <h2>Sua alimentação</h2><button class="link" data-go="comida"><span class="row">${masc('comida',44,reacting('comida'))}<span><strong>Fotografar refeição</strong><br><span class="sm mu">${(D.food||[]).length?`${D.food.length} ${D.food.length===1?'refeição registrada':'refeições registradas'} hoje`:'Calorias estimadas a partir da foto'}</span></span></span>${ic('chev')}</button>
  <h2>Consistência semanal</h2><div class="week">${st.map(([x,s])=>`<div><div class="d${key(x)===k?' t':''}">${DOWS.find(z=>z[0]===x.getDay())[1]}</div><div class="st ${s}" role="img" aria-label="${DOWS.find(z=>z[0]===x.getDay())[2]}: ${sym[s][1]}">${ic(sym[s][0])}</div></div>`).join('')}</div>
  <div class="legend">${Object.values(sym).map(([i,l])=>`<span class="row" style="gap:4px">${ic(i)}${l}</span>`).join('')}</div>`;
@@ -517,11 +526,11 @@ function treino(p){
    <div class="sets">${[...Array(x.sets)].map((_,j)=>`<button class="set" data-act="set" data-i="${i}" data-j="${j}" aria-pressed="${j<c}" aria-label="${esc(x.n)}: ${x.sets>1?`série ${j+1}`:'feito'}">${j<c?ic('check'):x.sets>1?j+1:ic('check')}</button>`).join('')}</div></div>`}).join('');
   html+=D.ok?`<button class="btn okb" style="margin-top:16px" disabled>${ic('check')} Treino concluído</button><button class="btn ghost" style="margin-top:8px" data-act="unok">Desfazer conclusão</button>`:`<button class="btn" style="margin-top:16px" data-act="ok">Concluir treino</button>`;
  }else html+=`<div class="empty" style="margin-top:16px">${ic('moon')}<p style="margin-top:6px">Hoje não tem treino. Que tal uma caminhada leve ou alongamento?</p></div>`;
- if(stravaOK()&&ST.conn){const ac=actsOn(k);html+=`<div class="row sp" style="margin:28px 0 12px"><h2 style="margin:0">Do relógio hoje</h2>${syncBtn()}</div>${ac.length?`<div class="card" style="padding:4px 16px"><ul class="acts" style="margin:0">${ac.map(actRow).join('')}</ul></div>`:'<div class="empty">Nenhuma atividade de hoje no Strava. Depois de treinar com o relógio, toque em Sincronizar.</div>'}`}
+ if(wo.type!=='descanso'||dayActs(k).length)html+=relogio(p,k,D,'Do relógio hoje');
  const mon=monday(d);
  html+=`<h2>Sua semana</h2>`+[...Array(7)].map((_,i)=>{const dd=addDays(mon,i),kk=key(dd),w2=workout(p,dd),s=dayStatus(p,dd),t=kk===k;
   const lab={feito:'Feito',desc:'Descanso',plan:dd.getDate()+'/'+(dd.getMonth()+1),hoje:'Hoje',perd:'Sem registro'}[s];
-  return `<details class="wk${t?' today':''}"><summary><span class="dd">${DOWS.find(z=>z[0]===dd.getDay())[2].slice(0,3)}</span><span><strong>${esc(w2.title)}</strong><br><span class="sm mu">${w2.min?w2.min+' min':'Recuperação'}${w2.carb?` · ${w2.carb==='carbo'?'com carbo':'low carb'}`:''}${(()=>{const a=stravaOK()&&ST.conn?actsOn(kk):[];const kc=sum(a,x=>+x.kcal||0);return a.length?` · relógio: ${kc?nf.format(kc)+' kcal':a.length+(a.length===1?' atividade':' atividades')}`:''})()}</span></span><span class="tag${s==='feito'?' ok':''}">${lab}</span></summary>
+  return `<details class="wk${t?' today':''}"><summary><span class="dd">${DOWS.find(z=>z[0]===dd.getDay())[2].slice(0,3)}</span><span><strong>${esc(w2.title)}</strong><br><span class="sm mu">${w2.min?w2.min+' min':'Recuperação'}${w2.carb?` · ${w2.carb==='carbo'?'com carbo':'low carb'}`:''}${(()=>{const a=dayActs(kk);const kc=sum(a,x=>+x.kcal||0);return a.length?` · relógio: ${kc?nf.format(kc)+' kcal':a.length+(a.length===1?' atividade':' atividades')}`:''})()}</span></span><span class="tag${s==='feito'?' ok':''}">${lab}</span></summary>
   ${w2.items.length?`<ul>${w2.items.map(x=>`<li><strong style="color:var(--tx)">${esc(x.n)}</strong>: ${x.sets>1?x.sets+'× ':''}${esc(x.reps)}</li>`).join('')}</ul>`:''}</details>`}).join('');
  return html;
 }
@@ -641,6 +650,14 @@ function renderLayer(){
   <h3 style="margin-top:20px">Registros de hoje</h3>${D.wa.length?`<ul class="log">${D.wa.slice().reverse().map(x=>`<li><span>${x.t?new Date(x.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—'}</span><span>${nf.format(x.ml)} ml</span></li>`).join('')}</ul>`:'<p class="mu sm" style="margin-top:6px">Nenhum registro ainda.</p>'}
   <h3 style="margin-top:20px">Últimos 7 dias</h3><ul class="log">${[...Array(7)].map((_,i)=>{const dd=addDays(new Date(),-i),v=dayWater(S.log.days[key(dd)]||{});return `<li><span>${i===0?'Hoje':dd.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'})}</span><span>${L(v)}</span></li>`}).join('')}</ul></div></div>`;
   const g=el.querySelector('.lvl');requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.transform=`translateY(${g.dataset.y}px)`}));ui.lastY=y;
+ }else if(ui.sheet==='atv'){
+  el.innerHTML=`<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Registrar treino do relógio"><div class="row sp"><h2 style="margin:0">Treino do relógio</h2><button class="icb" data-close="1" aria-label="Fechar">${ic('x')}</button></div>
+  ${buddy('inicio','Copia do relógio o que ele mostrou no fim do treino.',72)}
+  <label class="f">Tipo</label>${chips('atvtipo',ATV.map(x=>[x,x]),['Corrida'],'radio')}
+  <div class="two"><div><label class="f" for="atvkm">Distância (km)</label><input class="in" id="atvkm" inputmode="decimal" placeholder="Ex.: 5,2"></div><div><label class="f" for="atvkcal">Calorias (kcal)</label><input class="in" id="atvkcal" inputmode="numeric" placeholder="Ex.: 420"></div></div>
+  <label class="f" for="atvmin">Tempo (min) <span class="mu">(opcional)</span></label><input class="in" id="atvmin" inputmode="numeric" placeholder="Ex.: 35">
+  <div class="err" id="atverr" role="alert"></div>
+  <button class="btn" style="margin-top:8px" data-act="saveatv">Salvar treino</button></div></div>`;
  }else if(ui.sheet==='apagar'){
   el.innerHTML=`<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Apagar dados"><h2 style="margin-top:0">Apagar todos os dados?</h2><p class="mu">Perfil, treinos, água e refeições serão apagados ${db?'da sua conta do Claude e ':''}deste aparelho. Não dá para desfazer.</p><div class="nav"><button class="btn ghost" data-close="1">Cancelar</button><button class="btn danger" style="background:#c2391a;color:#fff;border:0" data-act="wipe">Apagar tudo</button></div></div></div>`;
  }
@@ -705,6 +722,12 @@ document.addEventListener('click',e=>{
  else if(a==='set'){const D=Dget(k),i=+b.dataset.i,j=+b.dataset.j,wo=workout(p,new Date()),cur=D.sets[i]||0;
   D.sets[i]=j<cur?j:j+1;if(D.sets[i]>cur){react('treino');buzz()}saveLog();const x=wo.items[i];
   if(D.sets[i]>cur&&x.rest&&D.sets[i]<x.sets)ui.rest={end:Date.now()+x.rest*1000};render()}
+ else if(a==='saveatv'){const tipo=(document.querySelector('input[name=atvtipo]:checked')||{}).value||'Outro',kmr=$('#atvkm').value.trim(),kc=num($('#atvkcal').value,1,5000),km=kmr?num(kmr,0.01,500):0,mr=$('#atvmin').value.trim(),mi=mr?num(mr,1,1440):0;
+  if(kc==null){$('#atverr').textContent='Coloque as calorias (1 a 5000).';return}
+  if(km==null){$('#atverr').textContent='Distância inválida.';return}
+  if(mi==null){$('#atverr').textContent='Tempo inválido.';return}
+  const D=Dget(k),it={id:rid(),t:Date.now(),tipo,km:km||0,kcal:Math.round(kc),min:mi?Math.round(mi):0};D.atv.push(it);react('inicio');buzz(20);saveLog();ui.sheet=null;render();toast(`${tipo}: ${nf.format(it.kcal)} kcal registradas.`,'Desfazer',()=>{D.atv=D.atv.filter(x=>x.id!==it.id);saveLog();render()})}
+ else if(a==='delatv'){const D=Dget(k),it=D.atv.find(x=>x.id===b.dataset.id);if(!it)return;D.atv=D.atv.filter(x=>x.id!==it.id);saveLog();render();toast('Registro excluído.','Desfazer',()=>{D.atv.push(it);saveLog();render()})}
  else if(a==='sync')sync(true);
  else if(a==='check'){checkConn().then(()=>{if(!ST.conn)toast('Ainda não encontramos a autorização. Toque em Conectar Strava e autorize.')})}
  else if(a==='disc')disconnect();
